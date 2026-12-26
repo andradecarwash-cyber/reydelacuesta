@@ -714,8 +714,7 @@ function cargarTramo(t){
   for(let i=0;i<N;i+=3)if(GS[i])pPostes.push({i,x:X[i]+NX[i]*GS[i]*6.1,y:Y[i]+NY[i]*GS[i]*6.1});
   generarDeco();
   const nW=t.completa?8:2,cols=['#8a8f98','#c58b2a','#6d6f73','#a33b2b'];
-  WRECKS=[];for(let k=0;k<nW;k++){let i=Math.round(START+L*(nW===2?[.38,.72][k]:(k+.6)/nW));const rot=k%2?-.35:.4;const[x,y]=at(i,4.3);WRECKS.push({i,d:4.3,rot,col:cols[k%4],x,y,a:ANG[i]+rot,len:4.3,wid:1.8});
-    const[tx,ty]=at(i-28,2.4);addDeco({t:'triangulo',x:tx,y:ty,a:ANG[i],i:i-28});}
+  WRECKS=[];WR_COLS=cols;ponerChoques();
   prepararGasolina(t);
   hacerMinimapa();
 }
@@ -909,6 +908,17 @@ function posS(s,lane){const i=clamp(Math.floor(s),0,N-2),f=s-i;const x=X[i]+(X[i
 function nearest(x,y,from){let best=from,bd=1e9;for(let i=Math.max(0,from-30);i<=Math.min(N-1,from+60);i++){const d=(x-X[i])**2+(y-Y[i])**2;if(d<bd){bd=d;best=i;}}return best}
 function colocar(i){const[x,y]=at(i,LANE);me.x=x;me.y=y;me.a=ANG[i];me.fallT=0;me.caeS=0;caidaK=1;me.vx=me.vy=0;me.st=0;me.idx=i;me.slide=false;me.lat=0;me.wobble=0;me.crashA=0;me.zf=0;me.cayendo=false;}
 
+let WR_COLS=['#8a8f98','#c58b2a','#6d6f73','#a33b2b'],wrSig='';
+function quitarDeco(o){let k=deco.indexOf(o);if(k>=0)deco.splice(k,1);const b=dB[Math.floor(o.i/20)];if(b){k=b.indexOf(o);if(k>=0)b.splice(k,1);}}
+function ponerChoques(){for(const w of WRECKS||[])if(w.tri)quitarDeco(w.tri);WRECKS=[];if(typeof START==='undefined'||!tramo)return;
+  const comp=tramo.completa,u=Math.random();let n=comp?1+Math.floor(Math.random()*6):(u<.25?0:u<.6?1:u<.9?2:3);
+  const ocup=[[SPAWN-20,SPAWN+160],[FIN-160,FIN+10]];if(JAM)ocup.push([JAM.tail-70,JAM.i0+70]);if(localI>=0)ocup.push([localI-60,localI+60]);if(GASOL)ocup.push([GASOL.i-70,GASOL.i+70]);
+  for(const c of traffic)if(c.esp==='poli')ocup.push([c.ini-70,c.ini+70]);
+  const libre=i=>ocup.every(r=>i<r[0]||i>r[1])&&WRECKS.every(w=>Math.abs(w.i-i)>150);
+  for(let rep=0;rep<2;rep++){WRECKS=[];for(let k=0;k<n;k++){for(let t=0;t<40;t++){const i=Math.round(START+120+(FIN-START-270)*Math.random());if(!libre(i))continue;
+      const rot=(Math.random()<.5?-1:1)*(.25+Math.random()*.35),d=4.3;const[x,y]=at(i,d);WRECKS.push({i,d,rot,col:WR_COLS[Math.floor(Math.random()*WR_COLS.length)],x,y,a:ANG[i]+rot,len:4.3,wid:1.8});break;}}
+    const sig=WRECKS.map(w=>Math.round(w.i/60)).sort().join(',');if(sig!==wrSig||n===0){wrSig=sig;break;}}
+  for(const w of WRECKS){const ti=w.i-28;const[tx,ty]=at(ti,2.4);w.tri={t:'triangulo',x:tx,y:ty,a:ANG[w.i],i:ti};addDeco(w.tri);}}
 let nCarreras=0;function nuevoTrafico(){nCarreras++;
   traffic.length=0;busUsado=false;JAM=null;const L=FIN-START;
   const cols=['#e8e8e8','#2b2b2b','#3d6fb6','#b8b8b8','#6b8e23','#7b2d26','#e0a526','#ffffff'];
@@ -1118,7 +1128,7 @@ function talTick(){if(!introTal)return;const u=clamp((introT-1.1)/(IW-1.3),0,1);
 function empezar(conIntro){modo=paseoSel?'paseo':'carrera';if(vehIni!=null){vehId=vehIni;}vehIni=modo==='paseo'?vehId:null;aPie=false;pieCerca=null;PARK.length=0;MIS=null;misCD=3;misN=Math.floor(Math.random()*3);me.monMis=0;poliFreno=0;lluvia=climaPref==='lluvia'||(climaPref==='azar'&&Math.random()<.4);VIDRIO.length=0;rayoSig=lluvia?R(5,12):9;mmAutoT=0;mmCiclo=0;ocultar();$('toque').classList.add('oculto');$('hud').classList.remove('oculto');pad.classList.toggle('oculto',!esTactil||conIntro===true);if(conIntro!==true)$('saltar').classList.add('oculto');
   $('volante').classList.toggle('oculto',dirModo!=='deslizar');$('bIzq').classList.toggle('oculto',dirModo!=='botones');$('bDer').classList.toggle('oculto',dirModo!=='botones');tiltCentrar();if(dirModo==='inclinar'){if(TILT.perm==='?')tiltPedir();setTimeout(()=>{if(dirModo==='inclinar'&&!TILT.ok&&(estado==='cuenta'||estado==='carrera'||estado==='intro'))aviso(TILT.perm==='no'&&!TILT.ok?'Sin permiso de movimiento: vea Ajustes > Girar':'Sostenga el teléfono como un timón',2.6);},1500);}
   $('bGas').classList.toggle('oculto',gasAuto);$('bNitro').classList.toggle('bajo',gasAuto);volId=null;volVal=0;perilla.style.display='none';
-  colocar(SPAWN);if(VIVO.corre)parrilla();nuevoTrafico();parts.length=0;grietas=[];rayones=[];bolsa=-1;marcas.length=0;tCarrera=0;castigo=0;nSal=0;nCho=0;cpNext=0;cpT=[];contraT=0;me.gas=1;me.nitro=1;me.nitroOn=false;me.drift=false;me.driftA=0;me.nfx=0;me.monRun=0;me.monDet={};ponMon('monHud',0);VEF=vehEf(vehId);me.cargando=false;avisoPoca=false;for(const l of LATAS)l.on=true;grabarReset();vivoEmpezo();contar('partidas');presencia();estado='cuenta';cuenta=3.2;camInit=true;c3.zs=null;
+  colocar(SPAWN);if(VIVO.corre)parrilla();nuevoTrafico();ponerChoques();parts.length=0;grietas=[];rayones=[];bolsa=-1;marcas.length=0;tCarrera=0;castigo=0;nSal=0;nCho=0;cpNext=0;cpT=[];contraT=0;me.gas=1;me.nitro=1;me.nitroOn=false;me.drift=false;me.driftA=0;me.nfx=0;me.monRun=0;me.monDet={};ponMon('monHud',0);VEF=vehEf(vehId);me.cargando=false;avisoPoca=false;for(const l of LATAS)l.on=true;grabarReset();vivoEmpezo();contar('partidas');presencia();estado='cuenta';cuenta=3.2;camInit=true;c3.zs=null;
   introTal=null;if(conIntro===true){estado='intro';introT=0;introS=ABIS[SPAWN]?-ABIS[SPAWN]:(localI>=0?localS:1);introF=6;introL=8;if(localI>=0&&localI-SPAWN<30){introS=localS;introF=localI-SPAWN;introL=SW+4.2-LANE*localS*introS;}$('saltar').classList.remove('oculto');
     const lo=localI>=0&&tramo.dir==='baja'&&SPAWN-localI>4&&SPAWN-localI<40?deco.find(d=>d.t==='local'):null;
     if(lo){const ca=Math.cos(lo.a),sa=Math.sin(lo.a),hx=lo.s*sa,hy=-lo.s*ca;const ci=Math.min(N-1,localI+9),[cx,cy]=at(ci,-lo.s*(RW+3.4));
@@ -2405,7 +2415,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.71';const VERSION_JUEGO='20261226222303';
+const VERSION_NUM='1.72';const VERSION_JUEGO='20261226232754';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
