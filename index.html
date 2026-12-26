@@ -282,6 +282,7 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
 
 #instalar{display:flex;align-items:center;gap:10px;margin:10px auto 0;width:min(560px,100%);background:rgba(10,22,14,.9);border:1px solid rgba(242,194,0,.55);border-radius:16px;padding:8px 8px 8px 10px;font:600 14px/1.3 Barlow,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #instalar img{width:40px;height:40px;border-radius:10px;flex:none}
+.iosCaja{max-width:520px}#iosCapa h2{font-size:clamp(18px,4.2vmin,24px)}#iosCapa .ayuda{display:block!important;margin:4px 0 2px;font-size:14px;opacity:.9}.iosPasos{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:8px}.iosPasos li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;font:500 15px/1.35 Barlow,sans-serif}.iosPasos li>b{flex:none;width:26px;height:26px;border-radius:50%;background:#ffd84a;color:#1a1a1a;display:grid;place-items:center;font-size:15px}.iosPasos span b{color:#ffd84a}.iosIco{width:24px;height:24px;vertical-align:-6px;margin:0 2px;background:#2b2f36;border-radius:6px;padding:2px}@media (orientation:landscape) and (max-height:430px){.iosPasos{gap:5px;margin:4px 0 8px}.iosPasos li{padding:5px 8px;font-size:13.5px}#iosCapa .ayuda{font-size:13px;margin:2px 0}}
 #instalar span{flex:1}#instalar b{color:#ffd84a}
 #instalar .go{min-height:44px;padding:0 16px;font-size:18px}
 #instalar .ico{width:40px;height:40px}
@@ -396,6 +397,18 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
   <div class="btn" id="bNitro" data-k="nitro">NITRO</div>
 </div>
 <button id="pieBtn" class="oculto">Bajarse</button>
+<div id="iosCapa" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="iosTit">
+  <div class="ajCaja iosCaja">
+    <div class="ajCab"><h2 id="iosTit">Juegue sin la barra de arriba</h2></div>
+    <p class="ayuda">En iPhone la barra de Safari solo se quita si agrega el juego a su pantalla de inicio. Es gratis y toma 3 toques:</p>
+    <ol class="iosPasos">
+      <li><b>1</b><span>Toque <b>Compartir</b> <svg class="iosIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16" fill="none" stroke="#3d8bff" stroke-width="2" stroke-linecap="round"/><path d="M12 15V3M8 6.5 12 2.5l4 4" fill="none" stroke="#3d8bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> abajo en Safari (en Chrome está arriba a la derecha).</span></li>
+      <li><b>2</b><span>Baje en la lista y toque <b>Agregar a inicio</b> <svg class="iosIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>, luego <b>Agregar</b>.</span></li>
+      <li><b>3</b><span>Abra <b>Rey de la Cuesta</b> desde el ícono nuevo de su pantalla.</span></li>
+    </ol>
+    <button class="bigPlay go2" id="iosSeguir">Jugar así por ahora</button>
+  </div>
+</div>
 <div id="tienda" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="tiTit">
   <div class="ajCaja tiCaja">
     <div class="ajCab"><h2 id="tiTit">Gasolinera</h2><span class="mon" id="tiMon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd84a" stroke="#a87a00" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#a87a00" stroke-width="1.6"/></svg><b>0</b></span></div>
@@ -1089,7 +1102,7 @@ const comoApp=()=>{try{return matchMedia('(display-mode: fullscreen)').matches||
 let avisoFSVisto=false;
 function avisoCompleta(){if(avisoFSVisto||comoApp())return;avisoFSVisto=true;const a=$('avisoFS');a.classList.remove('oculto');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.add('oculto'),9000);}
 function salirCompleta(){try{const f=document.exitFullscreen||document.webkitExitFullscreen;if(enCompleta()&&f)f.call(document);}catch(e){}}
-function jugar(){if(!tiene(vehId)){if(menuVista==='garaje')comprar(vehId);else setVista('garaje');return;}if(!jugNombre){pedirNombre(jugar,true);return;}const seguir=()=>{if(esTactil&&innerHeight>innerWidth){ocultar();$('gire').classList.remove('oculto');return;}empezar(true);};
+function jugar(){if(!tiene(vehId)){if(menuVista==='garaje')comprar(vehId);else setVista('garaje');return;}if(!jugNombre){pedirNombre(jugar,true);return;}if(esIOS&&!comoApp()&&!iosAvisado&&(/github\.io$/.test(location.hostname)||window.__iosTest)){iosAvisado=true;$('iosCapa').classList.remove('oculto');return;}const seguir=()=>{if(esTactil&&innerHeight>innerWidth){ocultar();$('gire').classList.remove('oculto');return;}empezar(true);};
   if(autoCompleta&&esTactil&&!enCompleta()){abrirCompleta().then(ok=>{if(!ok||!enCompleta())avisoCompleta();setTimeout(seguir,ok?350:0);});}else seguir();}
 function finIntro(){if(estado!=='intro')return;if(introTal){colocar(SPAWN);introTal=null;}estado='cuenta';cuenta=3.2;$('saltar').classList.add('oculto');pad.classList.toggle('oculto',!esTactil);if(introT<IW)subir();}
 function subir(){if(!AC||!sonido||!noiseBuf)return;try{const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=300;const g=AC.createGain();g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);s.connect(f).connect(g).connect(BUS.sfx);s.start(t);s.stop(t+.25);}catch(e){}}
@@ -2389,7 +2402,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.64';const VERSION_JUEGO='20261226201206';
+const VERSION_NUM='1.65';const VERSION_JUEGO='20261226205515';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
@@ -2400,8 +2413,9 @@ $('nuevaVer').onclick=()=>{try{location.reload()}catch(e){}};
 /* ---------- Sugerencia de instalar ---------- */
 let pedidoInstalar=null;
 const esIOS=/iPhone|iPad|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let iosAvisado=false;$('iosSeguir').onclick=()=>{$('iosCapa').classList.add('oculto');jugar();};
 function instalarCerrado(){try{const t=+(localStorage.getItem('rutaCB.noInstalar')||0);return Date.now()-t<3*864e5}catch(e){return false}}
-function mostrarInstalar(modo){if(comoApp()||instalarCerrado()||!$('instalar'))return;const b=$('instalar');
+function mostrarInstalar(modo){if(comoApp()||(modo!=='ios'&&instalarCerrado())||!$('instalar'))return;const b=$('instalar');
   $('instTxt').innerHTML=modo==='prompt'?'Instale <b>Rey de la Cuesta</b> en su teléfono y juegue sin barras.':modo==='ios'?'Para tenerlo como app: toque <b>Compartir</b> <span class="ios-share" aria-hidden="true"></span> y luego <b>Agregar a inicio</b>.':'Para tenerlo como app: toque los tres puntos <b>⋮</b> y luego <b>Agregar a pantalla de inicio</b>.';
   $('instBtn').classList.toggle('oculto',modo!=='prompt');b.classList.remove('oculto');}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;mostrarInstalar('prompt');});
