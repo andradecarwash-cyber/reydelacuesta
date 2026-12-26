@@ -45,7 +45,7 @@ input,select,textarea{font-size:16px !important}button{touch-action:pan-x pan-y}
 #radioHud svg{width:26px;height:22px}
 #radioHud.apagada{opacity:.45}
 #pausa{right:calc(110px + env(safe-area-inset-right));width:44px}
-#camHud{right:calc(162px + env(safe-area-inset-right));padding:0 12px;font-size:16px;letter-spacing:.5px}
+#camHud{right:calc(162px + env(safe-area-inset-right));padding:0 10px 0 8px;font-size:16px;letter-spacing:.5px;display:flex;align-items:center;gap:6px;color:#fff}#camHud svg{flex:none}@media (max-width:740px){body #velo{left:41%}}#camHud .camT{display:flex;flex-direction:column;align-items:flex-start;line-height:1}#camHud small{font-size:10px;letter-spacing:1px;opacity:.8;font-weight:700}#camHud b{font-size:15px;font-weight:800}
 #velo{position:absolute;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.7)}
 #kmh{font:800 44px/1 "Barlow Condensed",sans-serif}
 #kmh span{font-size:16px;font-weight:600;margin-left:3px}
@@ -376,7 +376,7 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
 
 <div id="hud" class="oculto">
   <div id="reloj"><div id="tiempo">0:00.0</div><div id="sub">Récord: —</div><div id="lugar"></div><div id="rival"></div><div id="monHud"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd84a" stroke="#a87a00" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#a87a00" stroke-width="1.6"/></svg><b>0</b><span id="monPop"></span></div><div id="barrasIzq"><div id="gasolina" aria-label="Gasolina"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h9v18H5zm2 2v5h5V5zm9 3 3 3v7a1 1 0 0 1-2 0v-4h-1z"/></svg><span><i id="gasBar"></i></span></div><div id="nitroInd" aria-label="Nitro"><b>N₂O</b><span><i id="nitroBar"></i></span></div></div><div id="avisoCP" role="status"></div></div>
-  <button id="camHud" aria-label="Cambiar cámara">ATRÁS</button>
+  <button id="camHud" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13.3" r="3.4" fill="none" stroke="#fff" stroke-width="1.9"/></svg><span class="camT"><small>CÁMARA</small><b id="camModoTxt">ATRÁS</b></span></button>
   <button id="radioHud" aria-label="Radio: otra canción"><svg viewBox="0 0 26 22" aria-hidden="true"><rect x="1" y="6" width="24" height="15" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 6 19 1" stroke="#fff" stroke-width="2"/><circle cx="8" cy="13.5" r="3.5" fill="#fff"/><path d="M15 11h6M15 14h6M15 17h6" stroke="#fff" stroke-width="1.6"/></svg></button>
   <button id="pausa" aria-label="Pausa">II</button>
   <div id="velo"><div id="kmh">0<span>km/h</span></div><div id="agarre"><i></i></div><div id="agarreTxt">Agarre</div><div id="pend"></div></div>
@@ -2048,10 +2048,10 @@ function loop(now){
 /* ---------- Menú ---------- */
 const esTactil=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 if(!esTactil)$('ayuda').textContent='Teclado: flechas o W A S D para manejar, espacio para frenar, C para cambiar la cámara, M para cambiar de canción, P para pausa y R para reiniciar.';
-const CAMNOM={atras:'De atrás',adentro:'Desde adentro',capo:'En el capó',arriba:'Desde arriba'},CAMHUD={atras:'ATRÁS',adentro:'ADENTRO',capo:'CAPÓ',arriba:'ARRIBA'};
+const CAMNOM={atras:'De atrás',adentro:'Desde adentro',capo:'En el capó',arriba:'Desde arriba'},CAMHUD={atras:'ATRÁS',adentro:'CABINA',capo:'CAPÓ',arriba:'ARRIBA'};
 const siNo=v=>v?'Sí':'No';
 function opt(id,val,on){const b=$(id);b.querySelector('em').textContent=val;if(on!=null)b.setAttribute('aria-pressed',on);}
-function pintarCam(){opt('camBtn',CAMNOM[camModo]);$('camHud').textContent=CAMHUD[camModo];}
+function pintarCam(){opt('camBtn',CAMNOM[camModo]);{const e=$('camModoTxt');if(e)e.textContent=CAMHUD[camModo];else $('camHud').textContent=CAMHUD[camModo];}}
 function cambiarCam(){const L=['atras','adentro','capo'];camModo=L[(L.indexOf(camModo)+1)%L.length];guardarPrefs();resize();camInit=true;c3.init=true;pintarCam();}
 const VDAT={carro:{nom:'Carro de rally',desc:'Sedán azul con rines dorados, alerón y toma de aire. Estable, pero si entra muy rápido a la curva se resbala.',st:[['Velocidad',7],['Agarre',9],['Agilidad',6],['Frenos',8]]},
   deportivo:{nom:'Deportivo',desc:'Bajo y muy rápido, el que más corre. Frena bien, pero en las curvas cerradas se va de largo si no suelta el gas.',st:[['Velocidad',10],['Agarre',7],['Agilidad',7],['Frenos',9]]},
@@ -2403,7 +2403,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.67';const VERSION_JUEGO='20261226215007';
+const VERSION_NUM='1.68';const VERSION_JUEGO='20261226215704';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
