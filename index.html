@@ -1027,7 +1027,7 @@ function audioStart(){if(!sonido)return;try{
     eng=AC.createOscillator();eng.type='sawtooth';engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=700;engG=AC.createGain();engG.gain.value=0;eng.connect(engF).connect(engG).connect(BUS.sfx);eng.start();
     noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const ns=AC.createBufferSource();ns.buffer=noiseBuf;ns.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=2;skidG=AC.createGain();skidG.gain.value=0;ns.connect(bp).connect(skidG).connect(BUS.sfx);ns.start();
-    const nr=AC.createBufferSource();nr.buffer=noiseBuf;nr.loop=true;nr.playbackRate.value=.93;const h1=AC.createBiquadFilter();h1.type='highpass';h1.frequency.value=900;const l1=AC.createBiquadFilter();l1.type='lowpass';l1.frequency.value=5200;lluG=AC.createGain();lluG.gain.value=0;nr.connect(h1).connect(l1).connect(lluG).connect(BUS.sfx);nr.start();}
+    const nr=AC.createBufferSource();nr.buffer=noiseBuf;nr.loop=true;nr.playbackRate.value=.93;const h1=AC.createBiquadFilter();h1.type='highpass';h1.frequency.value=900;const l1=AC.createBiquadFilter();l1.type='lowpass';l1.frequency.value=3200;lluG=AC.createGain();lluG.gain.value=0;nr.connect(h1).connect(l1).connect(lluG).connect(BUS.sfx);nr.start();}
   if(AC.state==='suspended')AC.resume();}catch(e){AC=null}}
 function golpe(){if(!AC||!sonido)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=600;const g=AC.createGain();const t=AC.currentTime;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);s.connect(f).connect(g).connect(BUS.sfx);s.start(t);s.stop(t+.8);}catch(e){}}
 let sirO=null,sirG=null;
@@ -1039,7 +1039,7 @@ function audioTick(){if(!AC||!eng)return;const t=AC.currentTime;const corre=soni
   const base=esMoto(vehId)?95+rpm*170+g*12:55+rpm*85+g*8;
   eng.frequency.setTargetAtTime(base*(me.nitroOn?1.18:1)+(keys.gas&&estado==='cuenta'?60:0),t,.05);
   engG.gain.setTargetAtTime(corre?(me.nitroOn?.22:keys.gas?.16:.09):0,t,.08);
-  if(lluG)lluG.gain.setTargetAtTime(sonido&&lluvia&&(corre||estado==='choque'||estado==='intro')?(camModo==='adentro'&&!esMoto(vehId)?.05:.085):0,t,.3);
+  if(lluG)lluG.gain.setTargetAtTime(sonido&&lluvia&&(corre||estado==='choque'||estado==='intro')?(camModo==='adentro'&&!esMoto(vehId)?.012:.022):0,t,.3);
   skidG.gain.setTargetAtTime(corre&&(me.slide||me.drift)&&estado==='carrera'?(me.drift?.26:.2):0,t,.05);}
 
 /* ---------- Vidrio quebrado, bolsas de aire y visor rayado ---------- */
@@ -1587,7 +1587,7 @@ function vidrioLluvia(moto){const dt=Math.min(.05,1/60),sp=Math.max(0,me.vF||0),
     if(fuera){VIDRIO.splice(i,1);continue;}const x=d.u*W,y=d.v*H,r=d.r*H*(moto?1.4:1.8);ctx.fillStyle='rgba(205,220,238,.32)';ctx.beginPath();ctx.ellipse(x,y,r,r*(moto?1:1.25),0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(x-r*.3,y-r*.35,Math.max(.8,r*.28),0,7);ctx.fill();}
   if(!moto){ctx.lineCap='round';for(const P of[P1,P2]){const ex=P[0]+Math.cos(ang)*LA,ey=P[1]+Math.sin(ang)*LA;ctx.strokeStyle='#15171b';ctx.lineWidth=Math.max(2,H*.012);ctx.beginPath();ctx.moveTo(P[0],P[1]);ctx.lineTo(P[0]+Math.cos(ang)*LA*.55,P[1]+Math.sin(ang)*LA*.55);ctx.stroke();ctx.lineWidth=Math.max(2,H*.007);ctx.beginPath();ctx.moveTo(P[0]+Math.cos(ang)*LA*.12,P[1]+Math.sin(ang)*LA*.12);ctx.lineTo(ex,ey);ctx.stroke();}}
   ctx.restore();}
-function trueno(){if(!AC||!sonido||!noiseBuf||estado==='menu')return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=160;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.7,t+.15);g.gain.exponentialRampToValueAtTime(.25,t+.6);g.gain.exponentialRampToValueAtTime(.001,t+3);s.connect(f).connect(g).connect(BUS.sfx);s.start(t);s.stop(t+3.1);}catch(e){}}
+function trueno(){if(!AC||!sonido||!noiseBuf||estado==='menu')return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=160;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.22,t+.15);g.gain.exponentialRampToValueAtTime(.08,t+.6);g.gain.exponentialRampToValueAtTime(.001,t+3);s.connect(f).connect(g).connect(BUS.sfx);s.start(t);s.stop(t+3.1);}catch(e){}}
 const CARM={todoterreno:'todoterreno',super:'super'};
 function auto3D(id,x,y,a,brake,zb){zb=zb||0;if(id==='deportivo')return deportivo3D(x,y,a,brake,zb);if(!CARM[id]){rally3D(x,y,a,brake,zb);luces(x,y,a,4.3,1.5,zb+.6,brake);return;}const v=VEH[id];sombra(x,y,a,zb,v.len,v.wid);malla3D(modelo(CARM[id]),x,y,a,zb,{col:v.col,brake});luces(x,y,a,v.len,v.wid*.8,zb+(id==='todoterreno'?.95:.45),brake);}
 function deportivo3D(x,y,a,brake,zb){zb=zb||0;sombra(x,y,a,zb,4.4,1.9);malla3D(modelo('deportivo'),x,y,a,zb,{col:VEH.deportivo.col,brake});luces(x,y,a,4.4,1.52,zb+.5,brake);}
@@ -2307,7 +2307,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.58';const VERSION_JUEGO='20261226165303';
+const VERSION_NUM='1.59';const VERSION_JUEGO='20261226173137';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
