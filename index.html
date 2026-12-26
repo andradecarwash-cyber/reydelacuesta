@@ -1043,7 +1043,7 @@ function audioTick(){if(!AC||!eng)return;const t=AC.currentTime;const corre=soni
   const v=VEH[vehId],sp=Math.hypot(me.vx,me.vy),span=v.maxV/5,g=Math.min(4,Math.floor(sp/span)),rpm=(sp-g*span)/span;
   const base=esMoto(vehId)?95+rpm*170+g*12:55+rpm*85+g*8;
   eng.frequency.setTargetAtTime(base*(me.nitroOn?1.18:1)+(keys.gas&&estado==='cuenta'?60:0),t,.05);
-  engG.gain.setTargetAtTime(corre?(me.nitroOn?.22:keys.gas?.16:.09):0,t,.08);
+  engG.gain.setTargetAtTime(corre&&(me.gas??1)>0?(me.nitroOn?.22:keys.gas?.16:.09):0,t,.08);
   if(lluG)lluG.gain.setTargetAtTime(sonido&&lluvia&&(corre||estado==='choque'||estado==='intro')?(camModo==='adentro'&&!esMoto(vehId)?.012:.022):0,t,.3);
   skidG.gain.setTargetAtTime(corre&&(me.slide||me.drift)&&estado==='carrera'?(me.drift?.26:.2):0,t,.05);}
 
@@ -1148,7 +1148,7 @@ function fisica(dt){
   const tgt=ctrl?keys.steer:0;const rate=keys.analog?10:(tgt===0?v.steerRate*1.6:v.steerRate);
   me.st+=clamp(tgt-me.st,-rate*dt,rate*dt);
   if(ctrl)me.gas=Math.max(0,(me.gas??1)-dt*(.3+.7*(keys.gas?1:0)+(me.nitroOn?.9:0))/(TANQUE*(v.tanq||1)));
-  const gas=ctrl&&keys.gas&&me.gas>0,fr=(ctrl&&keys.freno)||estado==='fin';
+  const gas=ctrl&&keys.gas&&me.gas>0,frS=ctrl&&me.gas<=0&&!keys.freno&&estado!=='fin',fr=(ctrl&&keys.freno)||estado==='fin'||frS;/* sin gasolina: motor apagado, frena hasta quedar parado */
   const nit=gas&&keys.nitro&&!keys.freno&&(me.nitro??1)>.005;if(nit&&!me.nitroOn)sNitro();me.nitroOn=nit;
   if(nit){me.nitro=Math.max(0,me.nitro-dt/(4*(v.nitD||1)));maxV*=1.28;}else if(ctrl)me.nitro=Math.min(1,(me.nitro??1)+dt*.05*(v.nitR||1));
   // DRIFT: toque corto de FRENO girando fuerte con velocidad
@@ -1164,7 +1164,7 @@ function fisica(dt){
   if(gas&&vF<0)vF=Math.min(0,vF+Math.max(v.brk,8)*dt);
   if(gas&&vF>=0)vF+=v.acc*(nit?1.7:1)*Math.max(0,1-vF/maxV)*dt;
   if(me.drift){vF-=(1.1+(frK?2.5:0))*dt;}
-  else if(fr){if(vF>0.3)vF=Math.max(0,vF-v.brk*(lluvia?.78:1)*dt);else if(ctrl&&keys.freno&&!keys.gas)vF=Math.max(-5,vF-3*dt);}
+  else if(fr){if(vF>0.3)vF=Math.max(0,vF-v.brk*(lluvia?.78:1)*(frS?.35:1)*dt);else if(ctrl&&keys.freno&&!keys.gas)vF=Math.max(-5,vF-3*dt);}
   const quieto=!gas&&!(ctrl&&keys.freno)&&Math.abs(vF)<1.2;if(!quieto)vF-=9.8*G*dt;
   const drag=(.25+.0011*vF*vF+extra*(Math.abs(vF)>1?1:0))*dt;
   if(vF>0)vF=Math.max(0,vF-drag);else if(vF<0)vF=Math.min(0,vF+drag);
@@ -1178,7 +1178,7 @@ function fisica(dt){
   vR-=Math.sign(vR)*Math.min(Math.abs(vR),g*dt);
   if(!esMoto(vehId)){if(Math.abs(vR)>1.2)me.slide=true;else if(Math.abs(vR)<.55)me.slide=false;}
   else{me.slide=Math.abs(vR)>.7;if(ctrl&&Math.abs(vR)>v.fall*(sup===2?.75:1)&&vF>4){chocar('¡Se cayó de la moto!',PEN_SALIDA);}}
-  if(fr&&vF>9&&ctrl)me.slideB=true;else me.slideB=false;
+  if(fr&&!frS&&vF>9&&ctrl)me.slideB=true;else me.slideB=false;
   me.vx=ca*vF-sa*vR;me.vy=sa*vF+ca*vR;
   me.x+=me.vx*dt;me.y+=me.vy*dt;
   me.vF=vF;me.vR=vR;
@@ -1202,7 +1202,7 @@ function fisica(dt){
     }
     for(const l of LATAS)if(l.on&&Math.abs(l.i-i)<5&&Math.hypot(l.x-me.x,l.y-me.y)<2.4){l.on=false;if(l.n){me.nitro=Math.min(1,(me.nitro??0)+.5);aviso('+ Nitro',1.2);sLata();}else{me.gas=Math.min(1,me.gas+.35);aviso('+ Gasolina',1.2);sLata();avisoPoca=me.gas<.2;}}
     if(GASOL&&Math.abs(i-GASOL.i)<14&&Math.sign(me.d)===GASOL.s&&Math.abs(me.d)>RW-.6&&Math.abs(vF)<3){if(!me.cargando){me.cargando=true;aviso('Echando gasolina...',1.5);}me.gas=Math.min(1,me.gas+dt*.3);if(me.gas>=1&&me.cargando===true){me.cargando=2;flash('Tanque lleno',.9);}}else me.cargando=false;
-    if(me.gas<.2&&!avisoPoca){avisoPoca=true;aviso('¡Poca gasolina!',2);}
+    if(me.gas<.2&&!avisoPoca){avisoPoca=true;aviso('¡Poca gasolina!',2);}if(me.gas<=0&&!me.apagado){me.apagado=true;aviso('Se apagó el motor',2);}else if(me.gas>0)me.apagado=false;
     if(me.gas<=0&&Math.abs(vF)<.8){sinGasolina();return;}
     if(me.vx*TX[i]+me.vy*TY[i]<-3){contraT+=dt;if(contraT>1.2){aviso('Va en sentido contrario',1);}}else contraT=0;
     if(cpNext<CPS.length&&i>=CPS[cpNext]){cpT[cpNext]={t:tCarrera,c:castigo};cpNext++;aviso('Control '+cpNext+' de '+CPS.length+(modo==='paseo'?'':' · '+fmt(tCarrera+castigo)),1.5);mmAutoT=4;}
@@ -2371,7 +2371,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.62';const VERSION_JUEGO='20261226195239';
+const VERSION_NUM='1.63';const VERSION_JUEGO='20261226200144';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
