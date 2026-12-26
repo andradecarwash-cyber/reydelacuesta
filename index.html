@@ -542,7 +542,7 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
       <button class="opt" id="autoCompleta" aria-pressed="true"><span>Pantalla completa al jugar</span><em>Sí</em></button>
       <button class="opt" id="completa"><span>Pantalla completa</span><em>Activar</em></button>
       <h3>Cómo jugar</h3>
-      <p class="ayuda" id="ayuda">En el celular: deslice el pulgar izquierdo a los lados para girar, y use GAS y FRENO con el pulgar derecho. Se juega mejor con el teléfono acostado. Con NITRO, encima del GAS, el carro acelera más fuerte mientras lo mantiene apretado (no hace falta apretar el GAS a la vez); cuidado con la <b>policía de tránsito</b>: si pasa por donde está a más de 70 km/h o choca cerca, lo persigue, lo rebasa y se le cruza adelante para detenerlo; si lo detiene le cobra 30 monedas y 5 segundos. Se escapa si la esquiva, si le saca ventaja (con nitro es más fácil) o si aguanta unos segundos sin que lo rebase; en el <b>Taller</b> del garaje gaste sus monedas en mejoras y pintura; para hacer <b>drift</b>, en una curva con velocidad gire fuerte y toque el FRENO un instante, luego siga con el GAS; se recarga solo despacio y con las botellas azules de la carretera. En las curvas cuesta más agarrar. Arriba están los botones de la cámara (de atrás, desde adentro o en el capó) y de la radio, que con cada toque pasa a otra canción (funciona aunque tenga el dedo en el GAS). El mapa de la esquina gira con usted y marca controles, gasolina, nitro, tráfico y patrullas; tóquelo para ver la ruta completa.</p>
+      <p class="ayuda" id="ayuda">En el celular: deslice el pulgar izquierdo a los lados para girar, y use GAS y FRENO con el pulgar derecho. Se juega mejor con el teléfono acostado. Con NITRO, encima del GAS, el carro acelera más fuerte mientras lo mantiene apretado (no hace falta apretar el GAS a la vez); cuidado con la <b>policía de tránsito</b>: a veces hay patrullas en la orilla; si pasa por donde está a más de 100 km/h, lo persigue, lo rebasa y se le cruza adelante para detenerlo; si lo detiene le cobra 30 monedas y 5 segundos. Se escapa si la esquiva, si le saca ventaja (con nitro es más fácil) o si aguanta unos segundos sin que lo rebase; en el <b>Taller</b> del garaje gaste sus monedas en mejoras y pintura; para hacer <b>drift</b>, en una curva con velocidad gire fuerte y toque el FRENO un instante, luego siga con el GAS; se recarga solo despacio y con las botellas azules de la carretera. En las curvas cuesta más agarrar. Arriba están los botones de la cámara (de atrás, desde adentro o en el capó) y de la radio, que con cada toque pasa a otra canción (funciona aunque tenga el dedo en el GAS). El mapa de la esquina gira con usted y marca controles, gasolina, nitro, tráfico y patrullas; tóquelo para ver la ruta completa.</p>
       <p class="ayuda">Salirse de la carretera suma 3 segundos, chocar suma 5 y caer al barranco suma 8. Gana el mejor tiempo.</p>
       <p class="nota">Curvas trazadas de las capturas de Google Maps de la Av. Gerardo Barrios, entre Andrade Detailing y el centro de Chapeltique, de bajada o de subida. Las alturas del camino y los cerros salen de datos de satélite, con las lomas pequeñas suavizadas.</p>
       <p class="nota">Alturas: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, del programa Copernicus de la Unión Europea y la ESA.</p>
@@ -909,7 +909,7 @@ function posS(s,lane){const i=clamp(Math.floor(s),0,N-2),f=s-i;const x=X[i]+(X[i
 function nearest(x,y,from){let best=from,bd=1e9;for(let i=Math.max(0,from-30);i<=Math.min(N-1,from+60);i++){const d=(x-X[i])**2+(y-Y[i])**2;if(d<bd){bd=d;best=i;}}return best}
 function colocar(i){const[x,y]=at(i,LANE);me.x=x;me.y=y;me.a=ANG[i];me.fallT=0;me.caeS=0;caidaK=1;me.vx=me.vy=0;me.st=0;me.idx=i;me.slide=false;me.lat=0;me.wobble=0;me.crashA=0;me.zf=0;me.cayendo=false;}
 
-function nuevoTrafico(){
+let nCarreras=0;function nuevoTrafico(){nCarreras++;
   traffic.length=0;busUsado=false;JAM=null;const L=FIN-START;
   const cols=['#e8e8e8','#2b2b2b','#3d6fb6','#b8b8b8','#6b8e23','#7b2d26','#e0a526','#ffffff'];
   const nS=Math.max(2,Math.round(L/1800));
@@ -919,8 +919,8 @@ function nuevoTrafico(){
   traffic.push({s:-999,dir:1,lane:LANE,tl:LANE,v:26,type:'sedan',col:'#c0392b',len:0,wid:0,esp:'rebasa',cool:R(8,14)});
   traffic.push({s:-999,dir:-1,lane:-2.05,v:8,type:'camion',col:'#8a5a2f',len:0,wid:0,esp:'lento',cool:R(30,45)});
   traffic.push({s:-999,dir:-1,lane:-2.05,tl:-2.05,v:17,type:'sedan',col:'#2b2b2b',len:0,wid:0,esp:'adelanta'});
-  {const fr=tramo.completa?[.15,.33,.5,.68,.85]:[.36,.72];for(const f of fr){const i=clamp(Math.round(START+L*f),START+80,FIN-120);const sd=ABIS[i]?-ABIS[i]:1;traffic.push({s:i,dir:1,lane:sd*(RW+1.5),base:sd*(RW+1.5),ini:i,v:0,type:'patrulla',col:'#f2f2f2',len:0,wid:0,esp:'poli',pst:'espera'});}}
-  let jamN=+(localStorage.getItem('rutaCB.jamN')??9);if(!(jamN>=0))jamN=9;const conJam=!VIVO.corre&&L>1500&&jamN>=1&&Math.random()<.4;try{localStorage.setItem('rutaCB.jamN',conJam?0:Math.min(jamN+1,9));}catch(e){}
+  {const fr=tramo.completa?[.15,.33,.5,.68,.85]:[.36,.72];for(const f of fr){if(Math.random()>.45)continue;const i=clamp(Math.round(START+L*f),START+80,FIN-120);const sd=ABIS[i]?-ABIS[i]:1;traffic.push({s:i,dir:1,lane:sd*(RW+1.5),base:sd*(RW+1.5),ini:i,v:0,type:'patrulla',col:'#f2f2f2',len:0,wid:0,esp:'poli',pst:'espera'});}}
+  let jamN=+(localStorage.getItem('rutaCB.jamN')??9);if(!(jamN>=0))jamN=9;const conJam=!VIVO.corre&&L>1500&&jamN>=1&&nCarreras>1&&Math.random()<.35;try{localStorage.setItem('rutaCB.jamN',conJam?0:Math.min(jamN+1,9));}catch(e){}
   if(conJam){let i0=Math.round(START+L*R(.32,.8));for(const c of traffic)if(c.esp==='poli'&&Math.abs(c.ini-i0)<260)i0=c.ini+300;
     if(i0<FIN-150){const tail=i0-8-29*7.6;JAM={i0,tail,t:-1,fase:'espera',av:false};
       traffic.push({s:i0+2,dir:1,lane:LANE,v:0,type:'choque',col:pick(COLS_T),len:0,wid:0,esp:'atasco',acc:1});traffic.push({s:i0+7.5,dir:1,lane:.5,v:0,type:'choque',col:pick(COLS_T),len:0,wid:0,esp:'atasco',acc:1});
@@ -931,15 +931,15 @@ function nuevoTrafico(){
 function sBocina(){if(!AC||!sonido)return;try{const t=AC.currentTime;for(const[f,d]of[[392,0],[466,0],[392,.32],[466,.32]]){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(.07,t+d+.02);g.gain.setValueAtTime(.07,t+d+.2);g.gain.linearRampToValueAtTime(.0001,t+d+.24);o.connect(g).connect(BUS.sfx);o.start(t+d);o.stop(t+d+.26);}}catch(e){}}
 const COLS_T=['#e8e8e8','#2b2b2b','#3d6fb6','#b8b8b8','#6b8e23','#7b2d26','#e0a526','#c0392b'];
 function cuesta(c){if(c.type!=='bus'&&c.type!=='rastra'&&c.type!=='camion')return 1;const i=clamp(Math.floor(c.s),6,N-7);const sl=(Z[i+6]-Z[i-6])/12*c.dir;return sl>.02?Math.max(.45,1-(sl-.02)*7):1;}
-const VEL_MAX=19.5,MULTA=30;let poliFreno=0,psPer=null;
+const VEL_MAX=27.8,MULTA=30;let poliFreno=0,psPer=null;
 function multar(p){poliFreno=0;p.pst='listo';p.v=0;castigo+=5;const m=tv(vehId),q=Math.min(m.mon,MULTA);m.mon-=q;guardarTaller();const d=me.monDet||(me.monDet={});d.multa=d.multa||{n:0,c:0};d.multa.n++;d.multa.c+=q;
   popMon('-'+q+' Multa de tránsito',true);aviso('¡Lo alcanzó la policía! +5 s de castigo',2.2);}
 function policia(dt){const corre=estado==='carrera';
   for(const p of traffic){if(p.esp!=='poli')continue;const gap=me.idx-p.s;
     if(p.pst==='espera'){
-      if(corre&&!p.avisado&&p.s-me.idx>0&&p.s-me.idx<230){p.avisado=true;aviso('Policía de tránsito adelante · máximo 70 km/h',2.2);}
+      if(corre&&!p.avisado&&p.s-me.idx>0&&p.s-me.idx<230){p.avisado=true;aviso('Policía de tránsito adelante · máximo 100 km/h',2.2);}
       if(corre&&Math.abs(gap)<14&&(me.vF||0)>VEL_MAX){p.pst='persigue';p.t=0;p.v0=(me.vF||0)*.6;aviso('¡La policía lo persigue! Iba a '+Math.round((me.vF||0)*3.6)+' km/h',2);}
-      else if(corre&&p.alerta&&gap>2){p.alerta=false;p.pst='persigue';p.t=0;p.v0=(me.vF||0)*.6;aviso('¡La policía lo persigue por el choque!',2);}}
+      else if(false&&corre&&p.alerta&&gap>2){p.alerta=false;p.pst='persigue';p.t=0;p.v0=(me.vF||0)*.6;aviso('¡La policía lo persigue por el choque!',2);}}
     else if(p.pst==='persigue'){
       if(estado==='choque'&&p.t>.5&&Math.abs(gap)<60){poliFreno=0;multar(p);continue;}
       if(gap<18&&p.t===0){p.v=0;}
@@ -2403,7 +2403,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.68';const VERSION_JUEGO='20261226215704';
+const VERSION_NUM='1.69';const VERSION_JUEGO='20261226221105';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
@@ -2441,7 +2441,7 @@ cargarTramo(TRAMOS[0]);demoS=SPAWN;
 window.claude?.hot?.snapshot?.(()=>({vehId,sonido,tramo:tramo.n}));
 function boot(d){d=d||{};if(VEHS.includes(d.vehId))vehId=d.vehId;if(typeof d.sonido==='boolean')sonido=d.sonido;
   if(d.tramo&&TRAMOS[d.tramo-1]&&d.tramo!==1&&abierta(TRAMOS[d.tramo-1])){cargarTramo(TRAMOS[d.tramo-1]);demoS=SPAWN;}dirMenu=tramo.dir;setVista('inicio');mostrarToque();tablaIniciar();requestAnimationFrame(t=>{last=t;loop(t);});}
-window.__juego={get JAM(){return JAM},get estado(){return estado},get TILT(){return TILT},get steer(){return keys.steer},get aPie(){return aPie},pieBoton,get PIE(){return PIE},get PARK(){return PARK},get modo(){return modo},get MIS(){return MIS},abrirTienda,get GASOL(){return GASOL},get localI(){return localI},get localS(){return localS},chocar,llegar,sumarMon,get cpNext(){return cpNext},set cpNext(v){cpNext=v},get nCho(){return nCho},set nCho(v){nCho=v},get CPS(){return CPS},get LATAS(){return LATAS},get TANQUE(){return TANQUE},me,keys,kb,cargarTramo,TRAMOS,empezar,dibujar,get N(){return N},get FIN(){return FIN},get START(){return START},get X(){return X},get Y(){return Y},
+window.__juego={get JAM(){return JAM},get traffic(){return traffic},colocar,get nPoli(){return traffic.filter(c=>c.esp==="poli").length},get estado(){return estado},get TILT(){return TILT},get steer(){return keys.steer},get aPie(){return aPie},pieBoton,get PIE(){return PIE},get PARK(){return PARK},get modo(){return modo},get MIS(){return MIS},abrirTienda,get GASOL(){return GASOL},get localI(){return localI},get localS(){return localS},chocar,llegar,sumarMon,get cpNext(){return cpNext},set cpNext(v){cpNext=v},get nCho(){return nCho},set nCho(v){nCho=v},get CPS(){return CPS},get LATAS(){return LATAS},get TANQUE(){return TANQUE},me,keys,kb,cargarTramo,TRAMOS,empezar,dibujar,get N(){return N},get FIN(){return FIN},get START(){return START},get X(){return X},get Y(){return Y},
   ang:i=>ANG[i],k:i=>K[i],radio:RAD,radioTick,radioSiguiente,setCam:m=>{camModo=m;resize();camInit=true;c3.init=true;},setVeh:v=>{vehId=v},get tramo(){return tramo},get tC(){return tCarrera},get cast(){return castigo},get nS(){return nSal},get nC(){return nCho},get traffic(){return traffic},finIntro,get deco(){return deco},get introT(){return introT},get wrecks(){return WRECKS},get ABIS(){return ABIS},get Z(){return Z},setVista,get BUS(){return BUS},get AC(){return AC}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
