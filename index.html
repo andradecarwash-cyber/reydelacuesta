@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #radioTxt{position:fixed;left:calc(100% - 316px - env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));max-width:200px;overflow:hidden;background:rgba(0,0,0,.55);border-radius:10px;padding:3px 10px 4px;font:600 13px/1.2 Barlow,sans-serif;color:#9fe3ff;pointer-events:none;opacity:0;transition:opacity .3s;white-space:normal;z-index:3}
 #radioTxt small{display:block;font-size:11px;color:#cfe8d4;opacity:.85}
 #radioTxt.on{opacity:1}
-input,select,textarea{font-size:16px !important}button{touch-action:manipulation}#radioHud,#camHud,#pausa,#bGas,#bFreno,#bNitro{touch-action:none;-webkit-touch-callout:none}
+input,select,textarea{font-size:16px !important}button{touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}#ajustes #modoDirNota{margin:-4px 2px 8px;font-size:13px;line-height:1.35;color:#cfe3d2;opacity:1}#radioHud,#camHud,#pausa,#bGas,#bFreno,#bNitro{touch-action:none;-webkit-touch-callout:none}
 #saltar{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55)}
 #radioHud{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(268px + env(safe-area-inset-right));pointer-events:auto;width:48px;height:44px;border-radius:12px;border:0;background:rgba(0,0,0,.45);display:grid;place-items:center}
 #radioHud svg{width:26px;height:22px}
@@ -521,6 +521,7 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
       <label class="vol"><span>Volumen del motor y efectos</span><input type="range" id="volEfe" min="0" max="100" step="5" aria-label="Volumen del motor y efectos"><em></em></label>
       <button class="opt" id="radioBtn" aria-pressed="true"><span>Radio Ruta 97.3 FM</span><em>Sí</em></button>
       <button class="opt" id="modoDir"><span>Girar</span><em>Deslizando el dedo</em></button>
+      <p class="nota oculto" id="modoDirNota"></p>
       <button class="opt" id="gasAuto" aria-pressed="false"><span>Gas automático</span><em>No</em></button>
       <button class="opt" id="nocheOpt" aria-pressed="false"><span>Hora de manejar</span><em>Día</em></button>
       <button class="opt" id="climaOpt" aria-pressed="false"><span>Clima</span><em>Seco</em></button>
@@ -579,10 +580,13 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
   let ult=0;document.addEventListener('touchend',e=>{const t=e.target,ahora=Date.now();const campo=t&&t.closest&&t.closest('input,textarea,select');
     if(!campo&&ahora-ult<350&&e.cancelable)e.preventDefault();ult=ahora;},{passive:false});
   document.addEventListener('dblclick',no,{passive:false});
+  document.addEventListener('touchstart',e=>{if(e.touches&&e.touches.length>1&&e.cancelable){const t=e.target;if(!(t&&t.closest&&t.closest('#pad,#hud,canvas,.btn')))e.preventDefault();}},{passive:false});
   const vv=window.visualViewport,meta=document.querySelector&&document.querySelector('meta[name=viewport]');
   if(vv&&meta){const base=meta.getAttribute('content');let tm=0;vv.addEventListener('resize',()=>{if(vv.scale>1.02&&!tm){
     const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea'))return;
-    meta.setAttribute('content',base+',minimum-scale=1');tm=setTimeout(()=>{meta.setAttribute('content',base);tm=0;},300);window.scrollTo(0,0);}});}
+    meta.setAttribute('content',base+',minimum-scale=1');tm=setTimeout(()=>{meta.setAttribute('content',base);tm=0;},300);window.scrollTo(0,0);}});
+    const reajustar=()=>{meta.setAttribute('content',base+',minimum-scale=1');setTimeout(()=>{meta.setAttribute('content',base);window.scrollTo(0,0);},350);};
+    addEventListener('orientationchange',reajustar);document.addEventListener('touchend',()=>{if(vv.scale>1.02)reajustar();},{passive:true});}
 })();
 {
 const $=id=>document.getElementById(id);
@@ -1015,8 +1019,22 @@ pad.addEventListener('pointermove',e=>{
 const up=e=>{if(e.pointerId===volId){volId=null;volVal=0;perilla.style.display='none';return;}ptr.delete(e.pointerId);padKeys=padUpdate();};
 pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
 pad.addEventListener('contextmenu',e=>e.preventDefault());
+/* ---------- Girar inclinando el teléfono (como un timón) ---------- */
+const TILT={on:false,ok:false,g:null,g0:null,ang:0,t:0,perm:'?'};
+function tiltNecesitaPermiso(){return(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function');}
+function tiltPedir(){// debe llamarse dentro de un toque
+  if(!tiltNecesitaPermiso()){TILT.perm='si';tiltEscuchar();return Promise.resolve(true);}
+  try{return DeviceMotionEvent.requestPermission().then(r=>{TILT.perm=r==='granted'?'si':'no';tiltEscuchar();return TILT.perm==='si';}).catch(()=>{TILT.perm='no';tiltEscuchar();return false;});}catch(e){TILT.perm='no';tiltEscuchar();return Promise.resolve(false);}}
+function tiltEscuchar(){if(TILT.on)return;TILT.on=true;addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null)return;
+  const x=+a.x,y=+a.y;if(!isFinite(x+y))return;TILT.t=performance.now();
+  if(!TILT.g)TILT.g=[x,y];else{TILT.g[0]+=(x-TILT.g[0])*.35;TILT.g[1]+=(y-TILT.g[1])*.35;}
+  if(!TILT.g0&&Math.hypot(x,y)>3)TILT.g0=[TILT.g[0],TILT.g[1]];
+  if(TILT.g0){const p=TILT.g0,q=TILT.g;TILT.ang=Math.atan2(p[0]*q[1]-p[1]*q[0],p[0]*q[0]+p[1]*q[1]);TILT.ok=true;}});}
+function tiltCentrar(){TILT.g0=TILT.g&&Math.hypot(TILT.g[0],TILT.g[1])>3?[TILT.g[0],TILT.g[1]]:null;TILT.ang=0;}
+function tiltSteer(){if(!TILT.ok||performance.now()-TILT.t>600)return null;const a=TILT.ang,dz=.035,full=.45;const m=Math.max(0,Math.abs(a)-dz)/(full-dz);return Math.sign(a)*Math.min(1,Math.pow(m,1.15));}
+document.addEventListener('click',()=>{if(dirModo==='inclinar'&&TILT.perm==='?')tiltPedir();},true);
 function readKeys(){for(const k of['izq','der','gas','freno','nitro'])keys[k]=kb[k]||padKeys[k]?1:0;
-  if(volId!==null&&!kb.izq&&!kb.der){keys.steer=Math.sign(volVal)*Math.pow(Math.abs(volVal),1.3);keys.analog=true;}else{keys.steer=keys.der-keys.izq;keys.analog=false;}
+  const ts=dirModo==='inclinar'&&!kb.izq&&!kb.der?tiltSteer():null;if(ts!==null){keys.steer=ts;keys.analog=true;}else if(volId!==null&&!kb.izq&&!kb.der){keys.steer=Math.sign(volVal)*Math.pow(Math.abs(volVal),1.3);keys.analog=true;}else{keys.steer=keys.der-keys.izq;keys.analog=false;}
   if(gasAuto&&!aPie&&(estado==='carrera'||estado==='cuenta'))keys.gas=keys.freno?0:1;
   if(keys.nitro&&!keys.freno)keys.gas=1;
   if(poliFreno&&estado==='carrera'){keys.gas=0;keys.nitro=0;keys.freno=poliFreno>1&&(me.vF||0)>.4?1:0;}}
@@ -1084,7 +1102,7 @@ function talPose(u){const T=introTal,e=u*u*(3-2*u),m=1-e;const L=6.5;
   me.x=B(0);me.y=B(1);const dx=D(0),dy=D(1);if(Math.hypot(dx,dy)>1e-4)me.a=Math.atan2(dy,dx);}
 function talTick(){if(!introTal)return;const u=clamp((introT-1.1)/(IW-1.3),0,1);if(u>=1){colocar(SPAWN);return;}talPose(u);}
 function empezar(conIntro){modo=paseoSel?'paseo':'carrera';if(vehIni!=null){vehId=vehIni;}vehIni=modo==='paseo'?vehId:null;aPie=false;pieCerca=null;PARK.length=0;MIS=null;misCD=3;misN=Math.floor(Math.random()*3);me.monMis=0;poliFreno=0;lluvia=climaPref==='lluvia'||(climaPref==='azar'&&Math.random()<.4);VIDRIO.length=0;rayoSig=lluvia?R(5,12):9;mmAutoT=0;mmCiclo=0;ocultar();$('toque').classList.add('oculto');$('hud').classList.remove('oculto');pad.classList.toggle('oculto',!esTactil||conIntro===true);
-  $('volante').classList.toggle('oculto',dirModo!=='deslizar');$('bIzq').classList.toggle('oculto',dirModo==='deslizar');$('bDer').classList.toggle('oculto',dirModo==='deslizar');
+  $('volante').classList.toggle('oculto',dirModo!=='deslizar');$('bIzq').classList.toggle('oculto',dirModo!=='botones');$('bDer').classList.toggle('oculto',dirModo!=='botones');tiltCentrar();if(dirModo==='inclinar'){if(TILT.perm==='?')tiltPedir();setTimeout(()=>{if(dirModo==='inclinar'&&!TILT.ok&&(estado==='cuenta'||estado==='carrera'||estado==='intro'))aviso(TILT.perm==='no'&&!TILT.ok?'Sin permiso de movimiento: vea Ajustes > Girar':'Sostenga el teléfono como un timón',2.6);},1500);}
   $('bGas').classList.toggle('oculto',gasAuto);$('bNitro').classList.toggle('bajo',gasAuto);volId=null;volVal=0;perilla.style.display='none';
   colocar(SPAWN);if(VIVO.corre)parrilla();nuevoTrafico();parts.length=0;grietas=[];rayones=[];bolsa=-1;marcas.length=0;tCarrera=0;castigo=0;nSal=0;nCho=0;cpNext=0;cpT=[];contraT=0;me.gas=1;me.nitro=1;me.nitroOn=false;me.drift=false;me.driftA=0;me.nfx=0;me.monRun=0;me.monDet={};ponMon('monHud',0);VEF=vehEf(vehId);me.cargando=false;avisoPoca=false;for(const l of LATAS)l.on=true;grabarReset();vivoEmpezo();contar('partidas');presencia();estado='cuenta';cuenta=3.2;camInit=true;c3.zs=null;
   introTal=null;if(conIntro===true){estado='intro';introT=0;introS=ABIS[SPAWN]?-ABIS[SPAWN]:(localI>=0?localS:1);introF=6;introL=8;if(localI>=0&&localI-SPAWN<30){introS=localS;introF=localI-SPAWN;introL=SW+4.2-LANE*localS*introS;}$('saltar').classList.remove('oculto');
@@ -1981,7 +1999,7 @@ function hud(){
   {const G=me.G||0;$('pend').textContent=Math.abs(G)<.015?'':(G<0?'Bajada ':'Subida ')+Math.round(Math.abs(G)*100)+'%';}
   $('agarreTxt').textContent=me.slide?(esMoto(vehId)?'¡Se resbala!':'Derrapando'):ratio>1?'Al límite':'Agarre';
   if(estado==='carrera'||estado==='choque'){$('sub').textContent=modo==='paseo'?(aPie?'A pie':'Paseo libre')+' · Choques '+nCho+'/3':(cpNext<CPS.length?'Control '+cpNext+'/'+CPS.length:'Hacia la meta')+' · Choques '+nCho+'/3';
-    hudRival();let prox=null;for(const l of LUG)if(l.i>me.idx+5&&l.i<=FIN){prox=l;break;}$('lugar').textContent=modo==='paseo'&&MIS?(MIS.on?(MIS.tipo==='carrera'?'Meta de la carrera':MIS.tipo==='taxi'?'Destino de '+MIS.quien:'Entrega')+' en '+km(Math.max(0,MIS.i1-me.idx)):(MIS.tipo==='taxi'?'Taxi':MIS.tipo==='entrega'?'Entrega':'Carrera callejera')+' en '+km(Math.max(0,MIS.i0-me.idx))):prox?prox.n+' en '+km(prox.i-me.idx):'';}
+    hudRival();let prox=null;for(const l of LUG)if(l.i>me.idx+5&&l.i<=FIN&&!(l.n==='Andrade Detailing'&&localI>=0&&localI<me.idx)){prox=l;break;}$('lugar').textContent=modo==='paseo'&&MIS?(MIS.on?(MIS.tipo==='carrera'?'Meta de la carrera':MIS.tipo==='taxi'?'Destino de '+MIS.quien:'Entrega')+' en '+km(Math.max(0,MIS.i1-me.idx)):(MIS.tipo==='taxi'?'Taxi':MIS.tipo==='entrega'?'Entrega':'Carrera callejera')+' en '+km(Math.max(0,MIS.i0-me.idx))):prox?prox.n+' en '+km(prox.i-me.idx):'';}
 }
 
 /* ---------- Bucle ---------- */
@@ -1991,7 +2009,7 @@ function loop(now){
   if(estado!=='pausa'){
     readKeys();
     if(estado==='intro'){const a=introT;introT+=dt;talTick();if(a<IW&&introT>=IW&&!introTal)subir();if(introT>=INTRO_T)finIntro();}
-    if(estado==='cuenta'){cuenta-=dt;const n=Math.ceil(cuenta);if(cuenta>0){const txt=n>=3?'3':n===2?'2':'1';if($('flash').textContent!==txt)flash(txt,.9);}else{estado='carrera';flash('¡Ya!',.7,true);}}
+    if(estado==='cuenta'){cuenta-=dt;const n=Math.ceil(cuenta);if(cuenta>0){const txt=n>=3?'3':n===2?'2':'1';if($('flash').textContent!==txt)flash(txt,.9);if(dirModo==='inclinar'&&cuenta<.4)tiltCentrar();}else{estado='carrera';flash('¡Ya!',.7,true);}}
     if(estado==='carrera'||estado==='choque'||estado==='fin')tCarrera+=estado==='fin'?0:dt;
     grabarTick();vivoTick(dt);
     if(bolsa>=0){bolsa+=dt;if(bolsa>1.8)bolsa=-1;}
@@ -2339,7 +2357,7 @@ function pintarMenu(){for(const v of VEHS){const b=$('v'+VIDS[v]);if(b){b.setAtt
   $('nivDir').textContent=dirMenu==='baja'?'Bajando de Ciudad Barrios a Chapeltique':'Subiendo de Chapeltique a Ciudad Barrios';
   $('titulo').textContent=(tramo.completa?'':tramo.lbl+': ')+tramo.nom;
   $('desc').textContent=tramo.de+' → '+tramo.a+' · '+(tramo.L/1000).toFixed(1)+' km';
-  opt('sonido',siNo(sonido),sonido);opt('modoDir',dirModo==='deslizar'?'Deslizando el dedo':'Con botones');opt('gasAuto',siNo(gasAuto),gasAuto);opt('autoCompleta',siNo(autoCompleta),autoCompleta);pintarCompleta();
+  opt('sonido',siNo(sonido),sonido);opt('modoDir',dirModo==='deslizar'?'Deslizando el dedo':dirModo==='inclinar'?'Inclinando el teléfono':'Con botones');{const n=$('modoDirNota');if(n){n.classList.toggle('oculto',dirModo!=='inclinar');n.textContent=TILT.perm==='no'&&!TILT.ok?'El teléfono no dio permiso de movimiento. En iPhone: cierre Safari por completo (o la app instalada), vuelva a abrir el juego, elija otra vez Inclinando el teléfono y toque Permitir.':'Sostenga el teléfono acostado como un timón y gírelo a los lados. Al empezar cada carrera, la posición en que lo tenga cuenta como derecho.';}}opt('gasAuto',siNo(gasAuto),gasAuto);opt('autoCompleta',siNo(autoCompleta),autoCompleta);pintarCompleta();
   pintarCam();pintarRadio();pintarTramos();pintarGaraje();pintarFant();}
 function abrirAjustes(){$('ajustes').classList.remove('oculto');$('ajCerrar').focus();}
 function cerrarAjustes(){$('ajustes').classList.add('oculto');}
@@ -2371,7 +2389,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.63';const VERSION_JUEGO='20261226200144';
+const VERSION_NUM='1.64';const VERSION_JUEGO='20261226201206';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
@@ -2394,7 +2412,7 @@ if(/github\.io$/.test(location.hostname)&&esTactil)setTimeout(()=>{if(!pedidoIns
 // Cualquier toque (al soltar el dedo) vuelve a pedir pantalla completa si se salió
 document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||!autoCompleta||!esTactil||enCompleta()||comoApp())return;if(e.target&&e.target.closest&&e.target.closest('#ajustes,#nomCapa,#tablaCapa,#avisoFS,input'))return;abrirCompleta().then(ok=>{if(!ok||!enCompleta())avisoCompleta();});},true);
 $('jugar').onclick=jugar;$('asiNomas').onclick=()=>empezar(true);$('saltar').onclick=finIntro;cv.addEventListener('pointerdown',()=>{if(estado==='intro')finIntro();});
-$('modoDir').onclick=()=>{dirModo=dirModo==='deslizar'?'botones':'deslizar';guardarPrefs();pintarMenu();};
+$('modoDir').onclick=()=>{dirModo=dirModo==='deslizar'?'botones':dirModo==='botones'?'inclinar':'deslizar';guardarPrefs();pintarMenu();if(dirModo==='inclinar')tiltPedir().then(()=>pintarMenu());};
 $('gasAuto').onclick=()=>{gasAuto=!gasAuto;guardarPrefs();pintarMenu();};
 $('camBtn').onclick=cambiarCam;$('camHud').onclick=cambiarCam;if($('pieBtn'))$('pieBtn').onclick=pieBoton;
 $('pausa').onclick=pausar;toqueRapido('camHud');toqueRapido('pieBtn');toqueRapido('pausa');toqueRapido('radioHud');$('seguir').onclick=seguir;$('reiniciar').onclick=()=>empezar();$('aMenu').onclick=()=>{if(VIVO.corre)vivoAbandonar();else irMenu();};
@@ -2408,7 +2426,7 @@ cargarTramo(TRAMOS[0]);demoS=SPAWN;
 window.claude?.hot?.snapshot?.(()=>({vehId,sonido,tramo:tramo.n}));
 function boot(d){d=d||{};if(VEHS.includes(d.vehId))vehId=d.vehId;if(typeof d.sonido==='boolean')sonido=d.sonido;
   if(d.tramo&&TRAMOS[d.tramo-1]&&d.tramo!==1&&abierta(TRAMOS[d.tramo-1])){cargarTramo(TRAMOS[d.tramo-1]);demoS=SPAWN;}dirMenu=tramo.dir;setVista('inicio');mostrarToque();tablaIniciar();requestAnimationFrame(t=>{last=t;loop(t);});}
-window.__juego={get estado(){return estado},get aPie(){return aPie},pieBoton,get PIE(){return PIE},get PARK(){return PARK},get modo(){return modo},get MIS(){return MIS},abrirTienda,get GASOL(){return GASOL},get localI(){return localI},get localS(){return localS},chocar,llegar,sumarMon,get cpNext(){return cpNext},set cpNext(v){cpNext=v},get nCho(){return nCho},set nCho(v){nCho=v},get CPS(){return CPS},get LATAS(){return LATAS},get TANQUE(){return TANQUE},me,keys,kb,cargarTramo,TRAMOS,empezar,dibujar,get N(){return N},get FIN(){return FIN},get START(){return START},get X(){return X},get Y(){return Y},
+window.__juego={get estado(){return estado},get TILT(){return TILT},get steer(){return keys.steer},get aPie(){return aPie},pieBoton,get PIE(){return PIE},get PARK(){return PARK},get modo(){return modo},get MIS(){return MIS},abrirTienda,get GASOL(){return GASOL},get localI(){return localI},get localS(){return localS},chocar,llegar,sumarMon,get cpNext(){return cpNext},set cpNext(v){cpNext=v},get nCho(){return nCho},set nCho(v){nCho=v},get CPS(){return CPS},get LATAS(){return LATAS},get TANQUE(){return TANQUE},me,keys,kb,cargarTramo,TRAMOS,empezar,dibujar,get N(){return N},get FIN(){return FIN},get START(){return START},get X(){return X},get Y(){return Y},
   ang:i=>ANG[i],k:i=>K[i],radio:RAD,radioTick,radioSiguiente,setCam:m=>{camModo=m;resize();camInit=true;c3.init=true;},setVeh:v=>{vehId=v},get tramo(){return tramo},get tC(){return tCarrera},get cast(){return castigo},get nS(){return nSal},get nC(){return nCho},get traffic(){return traffic},finIntro,get deco(){return deco},get introT(){return introT},get wrecks(){return WRECKS},get ABIS(){return ABIS},get Z(){return Z},setVista,get BUS(){return BUS},get AC(){return AC}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
