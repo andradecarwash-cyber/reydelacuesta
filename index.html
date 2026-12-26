@@ -2249,9 +2249,8 @@ let dirMenu='baja',orbT=0;
 /* Rutas bloqueadas: cada una se abre al terminar la anterior (bajada 1-4 y su completa; subida 5-8 se abre al terminar la Ruta 4) */
 const REQ={2:1,3:2,4:3,5:4,6:4,7:6,8:7,9:8,10:9};
 const CANDADO='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg>';
-function pasadas(){try{const a=JSON.parse(lsG('rutaCB.pasadas')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
-function marcarPasada(n){const a=pasadas();if(!a.includes(n)){a.push(n);lsS('rutaCB.pasadas',JSON.stringify(a));}}
-(function(){const a=pasadas();let c=false;for(const t of TRAMOS)for(const v of VEHS)if(lsG(rkV(t.n,v))!=null&&!a.includes(t.n)){a.push(t.n);c=true;}if(c)lsS('rutaCB.pasadas',JSON.stringify(a));})();
+function pasadas(){try{const a=JSON.parse(lsG('rutaCB.pasadas2')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function marcarPasada(n){const a=pasadas();if(!a.includes(n)){a.push(n);lsS('rutaCB.pasadas2',JSON.stringify(a));}}
 function pasada(n){if(pasadas().includes(n))return true;for(const v of VEHS)if(getRec(v,n)!=null)return true;return false;}
 function abierta(t){const r=REQ[t.n];return !r||pasada(r);}
 function etiqueta(t){if(t.completa)return'<small>Ruta</small>Completa';return(t.dir==='baja'?'<small>Ruta</small>'+t.n:'<small>Ruta · subida</small>'+(t.n-1));}
@@ -2309,7 +2308,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.60';const VERSION_JUEGO='20261226175439';
+const VERSION_NUM='1.61';const VERSION_JUEGO='20261226183353';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
