@@ -2354,10 +2354,10 @@ function tablaIniciar(){
   if(typeof window.firebase!=='undefined'&&window.firebase.firestore)return tablaListo();
   cargarScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>cargarScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js')).then(tablaListo).catch(()=>{TABLA.estado='sin';});}
 function tablaListo(){try{if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FB_CFG);TABLA.fs=firebase.firestore();TABLA.estado='ok';visitaInicio();subirPendientes();subirFantasmasLocales();if(salaLink)abrirSala(salaLink);}catch(e){TABLA.estado='sin';}}
-function tablaLeer(n,v){if(!TABLA.fs)return Promise.reject(new Error('sin'));if(n>10)return Promise.resolve([]);const clave=n+'-'+v;
+function tablaLeer(n,v){if(!TABLA.fs)return Promise.reject(new Error('sin'));if(n>12)return Promise.resolve([]);const clave=n+'-'+v;
   return TABLA.fs.collection('ruta_records').where('clave','==',clave).get().then(q=>{const L=[];q.forEach(d=>{const x=d.data();if(typeof x.ms==='number'&&x.nombre&&d.id.slice(clave.length+1,clave.length+3)==='R2')L.push({id:d.id,nombre:String(x.nombre).slice(0,20),ms:x.ms,yo:d.id===clave+'_'+recId});});L.sort((a,b)=>a.ms-b.ms);TABLA.cache[clave]=L;lsS('rutaCB.t2.'+clave,JSON.stringify(L.slice(0,15).concat(L.slice(15).filter(x=>x.yo))));return L;});}
 function pendientes(){try{return JSON.parse(lsG('rutaCB.pend2')||'[]')}catch(e){return[]}}
-function tablaSubir(n,v){const seg=getRec(v,n);if(seg==null||n>10)return Promise.resolve(false);const clave=n+'-'+v;
+function tablaSubir(n,v){const seg=getRec(v,n);if(seg==null||n>12)return Promise.resolve(false);const clave=n+'-'+v;
   const marcar=()=>{const p=pendientes();if(!p.includes(clave)){p.push(clave);lsS('rutaCB.pend2',JSON.stringify(p));}};marcar();
   if(!jugNombre||!TABLA.fs||navigator.onLine===false)return Promise.resolve(false);
   return TABLA.fs.collection('ruta_records').doc(clave+'_'+recId).set({nombre:jugNombre,nivel:n,veh:v,ms:Math.round(seg*1000),clave,creado:firebase.firestore.FieldValue.serverTimestamp()})
@@ -2407,7 +2407,7 @@ function decodificar(str){if(typeof str!=='string'||str.slice(0,2)!=='1|')return
 const fk=(n,v)=>'rutaCB.fan2.'+n+'-'+v;
 function guardarFantasma(total){if(GRAB.length<20)return;try{localStorage.setItem(fk(tramo.n,vehId),JSON.stringify({ms:Math.round(total*1000),pts:codificar(GRAB),up:false}));}catch(e){}}
 function fantLocal(n,v){try{return JSON.parse(localStorage.getItem(fk(n,v))||'null')}catch(e){return null}}
-function subirFantasma(n,v){const f=fantLocal(n,v);if(!f||f.up||!TABLA.fs||n>10)return;const seg=getRec(v,n);if(seg==null||Math.round(seg*1000)!==f.ms)return;const clave=n+'-'+v;
+function subirFantasma(n,v){const f=fantLocal(n,v);if(!f||f.up||!TABLA.fs||n>12)return;const seg=getRec(v,n);if(seg==null||Math.round(seg*1000)!==f.ms)return;const clave=n+'-'+v;
   TABLA.fs.collection('ruta_fantasmas').doc(clave+'_'+recId).set({clave,ms:f.ms,pts:f.pts,creado:firebase.firestore.FieldValue.serverTimestamp()})
     .then(()=>{const g=fantLocal(n,v);if(g&&g.ms===f.ms){g.up=true;lsS(fk(n,v),JSON.stringify(g));}}).catch(()=>{});}
 function subirFantasmasLocales(){if(!jugNombre)return;for(const t of TRAMOS)for(const v of VEHS){const f=fantLocal(t.n,v);if(f&&!f.up&&!pendientes().includes(t.n+'-'+v))subirFantasma(t.n,v);}}
@@ -2447,7 +2447,7 @@ function abrirSala(code){salaLink=null;$('salaCapa').classList.remove('oculto');
   if(!jugNombre){pedirNombre(()=>abrirSala(code));return;}
   if(code)entrarSala(code);}
 function genCodigo(){let c='';for(let k=0;k<4;k++)c+=SALA_A[Math.floor(Math.random()*SALA_A.length)];return c;}
-function crearSala(intento){intento=intento||0;if(!TABLA.fs)return;if(tramo.n>10){$('slMsg').textContent='Las carreras con amigos todavía no están en la Ruta Centro. Escoja otra ruta.';return;}if(!jugNombre){pedirNombre(()=>crearSala());return;}const c=genCodigo();$('slMsg').textContent='Creando la sala...';
+function crearSala(intento){intento=intento||0;if(!TABLA.fs)return;if(!jugNombre){pedirNombre(()=>crearSala());return;}const c=genCodigo();$('slMsg').textContent='Creando la sala...';
   salaRef(c).get().then(d=>{if(d.exists){if(intento<5)return crearSala(intento+1);throw new Error('x');}
     return salaRef(c).set({nivel:tramo.n,ronda:0,creado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>entrarSala(c,true));})
    .catch(()=>{$('slMsg').textContent='No se pudo crear la sala. Revise su internet.';});}
@@ -2570,7 +2570,7 @@ function subirVoto(){if(!lsG('rutaCB.votoPend')||!TABLA.fs||!esSitio||!jugNombre
   try{TABLA.fs.collection('ruta_votos').doc(jugId).set({nombre:jugNombre,est:v.est,com:v.com||'',t:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>lsS('rutaCB.votoPend','')).catch(()=>{});}catch(e){}}
 let presT=0;
 function presencia(){if(!TABLA.fs||!esSitio||document.hidden||navigator.onLine===false||!jugNombre)return;presT=Date.now();try{
-  TABLA.fs.collection('ruta_online').doc(jugId).set({nombre:jugNombre||'',veh:vehId,nivel:estado==='menu'||tramo.n>10?0:tramo.n,modo:VIVO.corre?'vivo':estado==='menu'?'menu':'solo',t:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});}catch(e){}}
+  TABLA.fs.collection('ruta_online').doc(jugId).set({nombre:jugNombre||'',veh:vehId,nivel:estado==='menu'||tramo.n>12?0:tramo.n,modo:VIVO.corre?'vivo':estado==='menu'?'menu':'solo',t:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});}catch(e){}}
 function visitaInicio(){contar('aperturas');marcarTelefono();presencia();setTimeout(subirVoto,4000);}
 setInterval(()=>{if(Date.now()-presT>55000)presencia();},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-presT>20000)presencia();});
@@ -2645,7 +2645,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.84';const VERSION_JUEGO='20261227134529';
+const VERSION_NUM='1.85';const VERSION_JUEGO='20261227134808';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
