@@ -375,6 +375,7 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
 .finMed .medS{width:24px;height:24px}
 .finMed.m3{color:#ffd84a}
 .finMed.reto{color:#cfb6ff}
+.compMed{margin-left:10px;border:0;border-radius:999px;padding:6px 14px;background:#ffd84a;color:#1a1400;font:800 15px/1 Barlow,sans-serif;cursor:pointer;display:inline-flex;align-items:center}
 .tcard .chips em.falta{background:rgba(255,216,74,.16);color:#ffd84a}
 .tcard.tiembla{animation:tiembla .4s}
 @keyframes tiembla{0%,100%{translate:0}20%{translate:-6px}40%{translate:6px}60%{translate:-4px}80%{translate:4px}}
@@ -1219,7 +1220,7 @@ function prepararGasolina(t){const L=FIN-START;TANQUE=t.completa?Math.min(L,4600
     addDeco(GASOL);LUG.push({n:'Gasolinera',i,s:sd});LUG.sort((p,q)=>p.i-q.i);}}
 function sNitro(){if(!AC||!sonido||!noiseBuf)return;try{const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(3200,t+.5);const g=AC.createGain();g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.35,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+.7);s.connect(f).connect(g).connect(BUS.sfx);s.start(t);s.stop(t+.75);}catch(e){}}
 function sLata(){if(!AC||!sonido)return;try{const t=AC.currentTime;for(const[f,dt]of[[660,0],[990,.08]]){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.08,t+dt);g.gain.exponentialRampToValueAtTime(.001,t+dt+.15);o.connect(g).connect(BUS.sfx);o.start(t+dt);o.stop(t+dt+.16);}}catch(e){}}
-function sinGasolina(){estado='fin';finT=0;{const g=ganarMonedas(me.monRun||0);$('finMon').innerHTML=COIN_SVG+'<b>+'+g+' monedas</b>'+detMon([]);$('finMon').classList.toggle('oculto',!g);}flash('¡Sin gasolina!',1.4);
+function sinGasolina(){estado='fin';MEDU=null;finT=0;{const g=ganarMonedas(me.monRun||0);$('finMon').innerHTML=COIN_SVG+'<b>+'+g+' monedas</b>'+detMon([]);$('finMon').classList.toggle('oculto',!g);}flash('¡Sin gasolina!',1.4);
   $('finTit').textContent='¡Se quedó sin gasolina!';$('nuevo').textContent='No llegó a la meta. Recoja los bidones rojos de la carretera'+(GASOL?' o pare en la gasolinera':'')+'.';
   $('rTotal').textContent=fmt(tCarrera+castigo);$('rPen').textContent='+'+castigo+' s';$('rPenTxt').textContent=nSal+' salidas, '+nCho+' choques';
   $('rRec').textContent=fmt(getRec(vehId));$('rRecTxt').textContent='Récord en '+VEH[vehId].nombre.toLowerCase();$('sigNivel').classList.add('oculto');$('finTabla').innerHTML='';vivoLlego(-1);if(VIVO.corre)pintarVivoFin();finBotones();
@@ -1235,6 +1236,7 @@ function llegar(){if(modo==='paseo'){finPaseo();return;}estado='fin';finT=0;marc
   {const base=Math.round(tramo.L/100),limpio=nCho===0&&nSal===0?25:0,rc=nuevo?30:0,ll=lluTuvo?15:0,extra=me.monRun||0,g=ganarMonedas(base+limpio+rc+ll+extra+mb+rp);$('finMon').innerHTML=COIN_SVG+'<b>+'+g+' monedas</b>'+detMon([['Ruta de '+(tramo.L/1000).toFixed(1)+' km',base],['Sin choques ni salidas',limpio],['Récord nuevo',rc],['Manejó con lluvia',ll],[mk?'Medalla de '+MED_N[mk]:'Medalla',mb],['Reto de la semana',rp]]);$('finMon').classList.remove('oculto');}
   $('finTit').textContent='¡Llegó a '+tramo.a+'!';
   {const nx=sigTramo(tramo);$('sigNivel').classList.toggle('oculto',!(nx&&nx.dir===tramo.dir&&!nx.completa));}
+  MEDU=(mk||esR)?{n:tramo.n,mk,total,veh:vehId,nombre:jugNombre,reto:esR?RR:null}:null;if(MEDU&&!VIVO.corre){const cb=document.createElement('button');cb.className='compMed';cb.id='compartirMed';cb.innerHTML=COMPARTIR_SVG+(mk?'Compartir medalla':'Compartir');cb.onclick=compartirMedalla;const ls=$('nuevo').querySelectorAll('.finMed');(ls[ls.length-1]||$('nuevo')).appendChild(cb);}
   if(esR)$('sigNivel').classList.add('oculto');const sub=nuevo?tablaSubir(tramo.n,vehId):null;if(VIVO.corre)pintarVivoFin();else if(esR)pintarFinReto();else pintarFinTabla(sub);finBotones();
   setTimeout(()=>{if(estado==='fin'){$('fin').classList.remove('oculto');pad.classList.add('oculto');}},1100);}
 
@@ -1270,6 +1272,42 @@ function tarjetaReto(box){const R=retoHoy(),t=TRAMOS.find(x=>x.n===R.n);if(!t)re
   b.innerHTML=mapaTramo(t)+'<span class="num"><small>RETO</small></span><span class="cuerpo"><span class="nom">'+t.nom+(t.dir==='sube'?' (subida)':' (bajada)')+'</span><span class="ruta2">Reto de la semana. Cambia cada lunes.</span><span class="chips"><em class="cond">'+ico+retoCondTxt(R.cond)+'</em><em class="'+(mi!=null?'oro':'')+'">'+TROFEO+(mi!=null?fmt(mi):'Sin tiempo')+'</em><em class="tbR" role="button" tabindex="0">Tabla</em></span></span>';
   b.setAttribute('aria-label','Reto de la semana: '+t.lbl+' '+t.nom+', '+retoCondTxt(R.cond).toLowerCase());
   b.onclick=e=>{if(e.target&&e.target.closest&&e.target.closest('.tbR')){abrirTablaReto();return;}retoOn=true;if(t!==tramo){cargarTramo(t);retoOn=true;demoS=SPAWN;camInit=true;}pintarMenu();};box.appendChild(b);return b;}
+/* ---------- Compartir medalla (imagen para historias) ---------- */
+let MEDU=null;
+function rutaPts(t){const R0=t.dir==='sube'?RUTA_S:RUTA_B,M=t.dir==='sube'?LMI_S:LMI_B,a=M[t.de].i,b=M[t.a].i,pts=[],st=Math.max(1,Math.floor((b-a)/140));for(let i=a;i<=b;i+=st)pts.push(R0[i]);pts.push(R0[b]);return pts;}
+function urlJuego(){return /github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://andradecarwash-cyber.github.io/reydelacuesta/';}
+function imgMedalla(u){const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),t=TRAMOS.find(x=>x.n===u.n),F='"Barlow Condensed","Arial Narrow",sans-serif';
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,u.reto?'#2c1650':'#143a20');bg.addColorStop(.55,'#0b160e');bg.addColorStop(1,'#050806');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.save();g.globalAlpha=.07;g.strokeStyle='#ffd84a';g.lineWidth=60;for(let k=-4;k<8;k++){g.beginPath();g.moveTo(k*260,H);g.lineTo(k*260+900,0);g.stroke();}g.restore();
+  const txt=(s,x,y,sz,col,w,al)=>{g.textAlign=al||'center';let f=sz;g.font='italic 800 '+f+'px '+F;while(g.measureText(s).width>(w||960)&&f>20){f-=4;g.font='italic 800 '+f+'px '+F;}g.fillStyle='rgba(0,0,0,.55)';g.fillText(s,x+4,y+5);g.fillStyle=col;g.fillText(s,x,y);};
+  /* corona + nombre del juego */
+  g.save();g.translate(W/2,120);g.scale(3.6,3.6);g.translate(-12,-12);g.fillStyle='#ffd84a';g.strokeStyle='#a87a00';g.lineWidth=1.4;g.lineJoin='round';g.beginPath();g.moveTo(3,18);g.lineTo(2,7);g.lineTo(7.5,11);g.lineTo(12,4);g.lineTo(16.5,11);g.lineTo(22,7);g.lineTo(21,18);g.closePath();g.fill();g.stroke();g.restore();
+  txt('REY DE LA CUESTA',W/2,290,120,'#ffd84a');txt('Ciudad Barrios  ·  Chapeltique',W/2,350,42,'#d8e6d0');
+  let y0=470;if(u.reto){g.fillStyle='#7a4bd1';const rw=720,ry=405;g.beginPath();if(g.roundRect)g.roundRect(W/2-rw/2,ry,rw,92,46);else g.rect(W/2-rw/2,ry,rw,92);g.fill();txt('RETO DE LA SEMANA',W/2,ry+70,62,'#fff',660);txt(retoCondTxt(u.reto.cond),W/2,ry+150,50,'#cfb6ff');y0=590;}
+  /* medalla */
+  const mk=u.mk,R=160,cy=y0+130+R;
+  if(mk){const rb=(x1,x2,x3,x4,cl)=>{g.fillStyle=cl;g.beginPath();g.moveTo(W/2+x1,y0);g.lineTo(W/2+x2,y0);g.lineTo(W/2+x3,cy-R*.55);g.lineTo(W/2+x4,cy-R*.45);g.closePath();g.fill();};rb(-130,-40,25,-60,'#c0392b');rb(130,40,-25,60,'#a52a1e');
+    const mg=g.createRadialGradient(W/2-50,cy-60,16,W/2,cy,R);mg.addColorStop(0,'#fff');mg.addColorStop(.25,MED_C[mk]);mg.addColorStop(1,shade(MED_C[mk],.62));g.fillStyle=mg;g.beginPath();g.arc(W/2,cy,R,0,7);g.fill();g.lineWidth=12;g.strokeStyle=shade(MED_C[mk],.5);g.stroke();
+    g.beginPath();g.arc(W/2,cy,R-30,0,7);g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.45)';g.stroke();
+    g.fillStyle='rgba(255,255,255,.75)';g.beginPath();for(let k=0;k<10;k++){const r=k%2?36:86,a=-Math.PI/2+k*Math.PI/5;g.lineTo(W/2+Math.cos(a)*r,cy+Math.sin(a)*r);}g.closePath();g.fill();
+    txt('MEDALLA DE '+MED_N[mk].toUpperCase(),W/2,cy+R+100,96,MED_C[mk]);}
+  else{txt('¡LO LOGRÉ!',W/2,cy+30,150,'#ffd84a');}
+  /* ruta */
+  let y=cy+R+185;txt(t.lbl+': '+t.nom,W/2,y,64,'#fff');y+=53;txt((t.dir==='sube'?'Subiendo a Ciudad Barrios':'Bajando a Chapeltique')+'  ·  '+(t.L/1000).toFixed(1)+' km',W/2,y,40,'#cfd9c8');
+  {const pts=rutaPts(t);let x0=1e9,x1=-1e9,a0=1e9,a1=-1e9;for(const[x,yy]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);a0=Math.min(a0,yy);a1=Math.max(a1,yy);}const bw=760,bh=140,top=y+30,sc=Math.min(bw/(x1-x0||1),bh/(a1-a0||1)),ox=(W-(x1-x0)*sc)/2,oy=top+(bh-(a1-a0)*sc)/2;
+    g.lineCap=g.lineJoin='round';const P=pts.map(([x,yy])=>[(x-x0)*sc+ox,(yy-a0)*sc+oy]);for(const[lw,cl]of[[22,'#0b1a10'],[9,'#ffd84a']]){g.lineWidth=lw;g.strokeStyle=cl;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();}
+    for(const[p,cl]of[[P[0],'#7bd389'],[P[P.length-1],'#fff']]){g.fillStyle=cl;g.strokeStyle='#0b1a10';g.lineWidth=6;g.beginPath();g.arc(p[0],p[1],15,0,7);g.fill();g.stroke();}y=top+bh;}
+  /* tiempo */
+  y+=160;txt(fmt(u.total),W/2,y,170,'#ffd84a');y+=72;txt((u.nombre||'Piloto')+'  ·  '+VEH[u.veh].nombre,W/2,y,52,'#fff');
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,H-200,W,200);
+  txt('¿Me gana? Juegue gratis en',W/2,H-118,44,'#d8e6d0');txt(urlJuego().replace(/^https?:\/\//,'').replace(/\/$/,''),W/2,H-52,48,'#ffd84a',1000);
+  return c;}
+function compartirMedalla(){const u=MEDU;if(!u)return;const b=$('compartirMed');const c=imgMedalla(u),t=TRAMOS.find(x=>x.n===u.n);
+  const txt=(u.mk?'Saqué medalla de '+MED_N[u.mk]:'Terminé')+(u.reto?' en el reto de la semana':'')+' en '+t.lbl+' ('+t.nom+') con '+fmt(u.total)+' en Rey de la Cuesta. ¿Me gana? '+urlJuego();
+  c.toBlob(bl=>{if(!bl)return;const f=new File([bl],'rey-de-la-cuesta.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Rey de la Cuesta',text:txt}).catch(()=>{});return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='rey-de-la-cuesta.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+    try{navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{});}catch(e){}if(b)b.textContent='Imagen guardada';},'image/png');}
 /* ---------- Física ---------- */
 function fisica(dt){
   const v=VEF||VEH[vehId];
@@ -2349,6 +2387,7 @@ const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v
 const MEJ=[['motor','Motor','Más velocidad y aceleración'],['llantas','Llantas','Más agarre en las curvas'],['frenos','Frenos','Frena en menos espacio'],['manejo','Suspensión','Gira más rápido'],['tanque','Tanque','Le cabe más gasolina'],['nitro','Nitro','Dura más y carga más rápido']];
 const PRECIOS=[200,400,700],P_PINT=120;
 const PINT=['#1846a8','#1e5bd6','#c0392b','#e8590c','#f2c200','#2a9d4b','#7b2cbf','#e8e8e8','#2b2b2b'];
+const COMPARTIR_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4" stroke="currentColor" stroke-width="2"/></svg>';
 const COIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd84a" stroke="#a87a00" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#a87a00" stroke-width="1.6"/></svg>';
 let TALLER={mon:0,v:{}};
 try{const x=JSON.parse(lsG('rutaCB.taller')||'null');if(x&&typeof x.mon==='number'&&x.v)TALLER=x;}catch(e){}
@@ -2694,7 +2733,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.94';const VERSION_JUEGO='20261227174223';
+const VERSION_NUM='1.95';const VERSION_JUEGO='20261227175223';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
@@ -2732,7 +2771,7 @@ cargarTramo(TRAMOS[0]);demoS=SPAWN;
 window.claude?.hot?.snapshot?.(()=>({vehId,sonido,tramo:tramo.n}));
 function boot(d){d=d||{};if(VEHS.includes(d.vehId))vehId=d.vehId;if(typeof d.sonido==='boolean')sonido=d.sonido;
   if(d.tramo&&TRAMOS[d.tramo-1]&&d.tramo!==1&&!TRAMOS[d.tramo-1].pueblo&&abierta(TRAMOS[d.tramo-1])){cargarTramo(TRAMOS[d.tramo-1]);demoS=SPAWN;}dirMenu=tramo.dir;setVista('inicio');mostrarToque();tablaIniciar();requestAnimationFrame(t=>{last=t;loop(t);});}
-window.__juego={setVista:v=>setVista(v),get noche(){return noche},get retoOn(){return retoOn},retoHoy,get NEG(){return NEG},get CALLES(){return CALLES},get EDIF(){return EDIF},get PEA(){return PEA},get JAM(){return JAM},get c3(){return c3},setPieCam:(d,h,b)=>{PIE_CD=d;PIE_CH=h;PIE_HB=b;},setPaseo:v=>{paseoSel=v},get CORONAS(){return CORONAS},CORO_DEF,abrirLavado,get LV(){return LV},get LLZ(){return LLZ},get lluK(){return lluK},setClima:c=>{climaPref=c},get FPS_N(){return FPS_N},get traffic(){return traffic},colocar,get nPoli(){return traffic.filter(c=>c.esp==="poli").length},get estado(){return estado},get TILT(){return TILT},get steer(){return keys.steer},get aPie(){return aPie},pieBoton,get PIE(){return PIE},get PARK(){return PARK},get modo(){return modo},get MIS(){return MIS},abrirTienda,get GASOL(){return GASOL},get localI(){return localI},get localS(){return localS},chocar,llegar,sumarMon,get cpNext(){return cpNext},set cpNext(v){cpNext=v},get nCho(){return nCho},set nCho(v){nCho=v},get CPS(){return CPS},get LATAS(){return LATAS},get TANQUE(){return TANQUE},me,keys,kb,cargarTramo,TRAMOS,empezar,dibujar,get N(){return N},get FIN(){return FIN},get START(){return START},get X(){return X},get Y(){return Y},
+window.__juego={setVista:v=>setVista(v),imgMedalla,get MEDU(){return MEDU},get noche(){return noche},get retoOn(){return retoOn},retoHoy,get NEG(){return NEG},get CALLES(){return CALLES},get EDIF(){return EDIF},get PEA(){return PEA},get JAM(){return JAM},get c3(){return c3},setPieCam:(d,h,b)=>{PIE_CD=d;PIE_CH=h;PIE_HB=b;},setPaseo:v=>{paseoSel=v},get CORONAS(){return CORONAS},CORO_DEF,abrirLavado,get LV(){return LV},get LLZ(){return LLZ},get lluK(){return lluK},setClima:c=>{climaPref=c},get FPS_N(){return FPS_N},get traffic(){return traffic},colocar,get nPoli(){return traffic.filter(c=>c.esp==="poli").length},get estado(){return estado},get TILT(){return TILT},get steer(){return keys.steer},get aPie(){return aPie},pieBoton,get PIE(){return PIE},get PARK(){return PARK},get modo(){return modo},get MIS(){return MIS},abrirTienda,get GASOL(){return GASOL},get localI(){return localI},get localS(){return localS},chocar,llegar,sumarMon,get cpNext(){return cpNext},set cpNext(v){cpNext=v},get nCho(){return nCho},set nCho(v){nCho=v},get CPS(){return CPS},get LATAS(){return LATAS},get TANQUE(){return TANQUE},me,keys,kb,cargarTramo,TRAMOS,empezar,dibujar,get N(){return N},get FIN(){return FIN},get START(){return START},get X(){return X},get Y(){return Y},
   ang:i=>ANG[i],k:i=>K[i],radio:RAD,radioTick,radioSiguiente,setCam:m=>{camModo=m;resize();camInit=true;c3.init=true;},setVeh:v=>{vehId=v},get tramo(){return tramo},get tC(){return tCarrera},get cast(){return castigo},get nS(){return nSal},get nC(){return nCho},get traffic(){return traffic},finIntro,get deco(){return deco},get introT(){return introT},get wrecks(){return WRECKS},get ABIS(){return ABIS},get Z(){return Z},setVista,get BUS(){return BUS},get AC(){return AC}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
