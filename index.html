@@ -1293,7 +1293,7 @@ function fisica(dt){
     if(GASOL&&Math.abs(i-GASOL.i)<14&&Math.sign(me.d)===GASOL.s&&Math.abs(me.d)>RW-.6&&Math.abs(vF)<3){if(!me.cargando){me.cargando=true;aviso('Echando gasolina...',1.5);}me.gas=Math.min(1,me.gas+dt*.3);if(me.gas>=1&&me.cargando===true){me.cargando=2;flash('Tanque lleno',.9);}}else me.cargando=false;
     if(me.gas<.2&&!avisoPoca){avisoPoca=true;aviso('¡Poca gasolina!',2);}if(me.gas<=0&&!me.apagado){me.apagado=true;aviso('Se apagó el motor',2);}else if(me.gas>0)me.apagado=false;
     if(me.gas<=0&&Math.abs(vF)<.8){sinGasolina();return;}
-    if(me.vx*TX[i]+me.vy*TY[i]<-3){contraT+=dt;if(contraT>1.2){aviso('Va en sentido contrario',1);}}else contraT=0;
+    if(modo!=='paseo'&&me.vx*TX[i]+me.vy*TY[i]<-3){contraT+=dt;if(contraT>1.2){aviso('Va en sentido contrario',1);}}else contraT=0;
     if(cpNext<CPS.length&&i>=CPS[cpNext]){cpT[cpNext]={t:tCarrera,c:castigo};cpNext++;aviso('Control '+cpNext+' de '+CPS.length+(modo==='paseo'?'':' · '+fmt(tCarrera+castigo)),1.5);mmAutoT=4;}
     if(i>=FIN){llegar();flash('¡Meta!',1.2,true);}
   }
@@ -1979,8 +1979,8 @@ function dibujar3D(dt){
     for(let x=-W;x<=W*2;x+=8){const an=c3.a+Math.atan((x-c3.cx)/c3.F);ctx.lineTo(x,Math.min(c3.hy+2,c3.hy-c3.F*Math.tan(horAng(cap,an)*HOR_EX*Math.PI/180)));}ctx.lineTo(W*2,c3.hy+2);ctx.closePath();ctx.fill();}}
   ctx.fillStyle=ABIS[ri]?'#3f6233':'#5e8f3a';ctx.fillRect(-W,c3.hy,W*3,H*3);
   // carretera por pedazos, ordenada junto con los objetos
-  const i0=Math.max(0,ri-25),i1=Math.min(N-1,ri+(AHORRO?DD_AHORRO:ALTA?DD:DD_BAJA));
-  PJ=[];IDX=[];for(let i=i0;i<=i1;){IDX.push(i);const di=i-ref;i+=di<70?1:di<170?2:4;}
+  const ddv=AHORRO?DD_AHORRO:ALTA?DD:DD_BAJA,atras=Math.cos(c3.a-ANG[ri])<-.2;const i0=Math.max(0,atras?ri-ddv:ri-25),i1=Math.min(N-1,atras?ri+25:ri+ddv);
+  PJ=[];IDX=[];for(let i=i0;i<=i1;){IDX.push(i);const di=Math.abs(i-ref);i+=di<70?1:di<170?2:4;}
   if(IDX[IDX.length-1]!==i1)IDX.push(i1);
   for(const i of IDX){const xi=X[i],yi=Y[i],nx=NX[i],ny=NY[i],zi=Z[i];const cache={};PJ[i]=(o,dz)=>{const k=dz?o+'|'+dz:o;let v=cache[k];if(v===undefined){v=cs(xi+nx*o,yi+ny*o,zi+(dz||0));cache[k]=v;}return v};}
   SP.length=0;VAL.length=0;GLOW.length=0;
@@ -2202,7 +2202,7 @@ function minimapa(){if(!N||!X)return;const pc=H<500,safe=safeT();
   const pt=(i,d)=>{i=clamp(i,0,N-1);const wx=(d?X[i]+NX[i]*d:X[i])-me.x,wy=(d?Y[i]+NY[i]*d:Y[i])-me.y;const u=wx*cr-wy*sr,v=wx*sr+wy*cr;const sx=px+u*s,sy=py+v*s;return(sx<x-6||sx>x+w+6||sy<y-6||sy>y+h+6)?null:[sx,sy];};
   const ptW=(wx,wy)=>{wx-=me.x;wy-=me.y;return[px+(wx*cr-wy*sr)*s,py+(wx*sr+wy*cr)*s];};
   ctx.save();ctx.fillStyle='rgba(8,22,10,.58)';rr(x,y,w,h,12);ctx.fill();ctx.clip();
-  const a=Math.max(0,Math.floor(me.idx-160)),b=Math.min(N-1,Math.floor(me.idx+420));
+  const atr=Math.cos((me.a||0)-ANG[clamp(me.idx,0,N-1)])<-.2,a=Math.max(0,Math.floor(me.idx-(atr?420:160))),b=Math.min(N-1,Math.floor(me.idx+(atr?160:420)));
   ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();for(let i=a;i<=b;i+=3){const q=ptW(X[i],Y[i]);i===a?ctx.moveTo(q[0],q[1]):ctx.lineTo(q[0],q[1]);}
   ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=11;ctx.stroke();ctx.strokeStyle='#9aa3a8';ctx.lineWidth=7;ctx.stroke();
   if(ABIS){ctx.strokeStyle='rgba(255,90,90,.75)';ctx.lineWidth=2;for(let i=a;i<b;i+=3){if(!ABIS[i])continue;const o=ABIS[i]*13/1,q=ptW(X[i]+NX[i]*o,Y[i]+NY[i]*o),q2=ptW(X[i+3]+NX[i+3]*o,Y[i+3]+NY[i+3]*o);ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();}}
@@ -2645,7 +2645,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.87';const VERSION_JUEGO='20261227140405';
+const VERSION_NUM='1.88';const VERSION_JUEGO='20261227140930';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
