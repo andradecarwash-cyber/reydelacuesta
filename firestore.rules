@@ -89,6 +89,17 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+    match /ruta_votos/{id} {
+      allow read: if dueno();
+      allow create, update: if id.matches('[A-Za-z0-9]{16}')
+        && request.resource.data.keys().hasOnly(['nombre', 'est', 'com', 't'])
+        && request.resource.data.keys().hasAll(['nombre', 'est', 'com', 't'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 20
+        && request.resource.data.est is int && request.resource.data.est >= 1 && request.resource.data.est <= 5
+        && request.resource.data.com is string && request.resource.data.com.size() <= 160
+        && request.resource.data.t == request.time;
+      allow delete: if false;
+    }
     match /ruta_online/{id} {
       allow read: if dueno();
       allow create, update: if id.matches('[A-Za-z0-9]{16}')
