@@ -2007,7 +2007,7 @@ function dibujar3D(dt){
   if(estado==='intro'&&introT<IW&&!introTal){const k=introT/IW,ca=Math.cos(me.a),sa=Math.sin(me.a),s=introS,d0=introL,d1=moto?.9:1.5;const f=introF*(1-k),d=d0+(d1-d0)*k;const px=me.x+ca*f-sa*s*d,py=me.y+sa*f+ca*s*d;const p=pr(px,py,zme);if(p)add(p[3],'persona',{t:introT},p);}
   if(!piloto&&(estado!=='menu'||menuVista!=='niveles')){const blink=me.inv>0&&Math.floor(me.inv*10)%2===0;const p=pr(me.x,me.y,zme);if(p&&!blink)add(estado==='intro'&&introTal?.6:p[3],'yo',null,p);}
   for(const pt of parts){const al=Math.max(0,pt.life/pt.max);const p=pr(pt.x,pt.y,(pt.z!=null?pt.z:Z[clamp(me.idx,0,N-1)])+.4+(1-al)*1.6);if(p)add(p[3],'humo',pt,p);}
-  SP.sort((a,b)=>b.f-a.f);
+  {const yo=SP.find(q=>q.t==='yo');if(yo){const mi=me.idx|0;for(const q of SP)if(q.t==='suelo'&&IDX[q.o.k0]<=mi+6&&IDX[q.o.k1]>=mi-16&&q.f<yo.f+.05)q.f=yo.f+.05;}}SP.sort((a,b)=>b.f-a.f);
   {let hay=false;const pv=new Path2D(),pcf=new Path2D(),pcf2=new Path2D();for(let k=0;k<IDX.length-1;k++){const i=IDX[k],j=IDX[k+1],o=ABIS[i];if(!o)continue;hay=true;sueloQuad(i,j,o*480,o*(SW+14),pv,-125);caraQuad(i,j,o*(SW+1.2),o*(SW+5),0,-45,pcf);caraQuad(i,j,o*(SW+5),o*(SW+14),-45,-125,pcf2);}
    if(hay){ctx.fillStyle='#365a2b';ctx.fill(pv);VAL.sort((a,b)=>b.f-a.f);for(const v of VAL){ctx.globalAlpha=v.f>DD-60?clamp((DD-10-v.f)/50,0,1):1;if(v.o.t==='arbol')arbol3D(v.o,v.p);else if(v.o.t==='guineo'){const p=v.p,o=v.o,s=p[2],h=o.r*1.6+1.2;ctx.fillStyle='#6b5a3a';ctx.fillRect(p[0]-.12*s,p[1]-h*s,.24*s,h*s);ctx.fillStyle='#4f9a35';ctx.beginPath();ctx.arc(p[0],p[1]-h*s,o.r*.6*s,0,7);ctx.fill();}}ctx.globalAlpha=1;ctx.fillStyle='#6f675b';ctx.fill(pcf2);ctx.fillStyle='#7d6a52';ctx.fill(pcf);}}
   let nieblaHecha=lluvia?false:(!ALTA||noche);
@@ -2648,7 +2648,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.91';const VERSION_JUEGO='20261227144147';
+const VERSION_NUM='1.92';const VERSION_JUEGO='20261227144812';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
