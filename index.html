@@ -1609,7 +1609,7 @@ function nocheCapa(){const w=cv.width,h=cv.height;if(nc.width!==w||nc.height!==h
   const g=nctx;g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
   g.fillStyle='rgba(3,7,22,.82)';g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';
   if((estado!=='menu'||menuVista!=='niveles')&&!aPie&&estado!=='lavado'&&!enLocal(me.x,me.y,3)){const ca=Math.cos(me.a),sa=Math.sin(me.a),z=zAt(me.x,me.y,me.idx)-me.zf;
-    for(const d of[4,7,11,16,22,30,40]){const p=pr(me.x+ca*d,me.y+sa*d,z);if(!p)continue;const r=Math.max(10,(1.6+d*.17)*p[2]);
+    for(const d of[6,9,13,18,24,32,42]){const p=pr(me.x+ca*d,me.y+sa*d,z);if(!p)continue;const r=Math.max(8,(1.1+d*.14)*p[2]);
       const gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);gr.addColorStop(0,'rgba(0,0,0,'+(d<26?.9:.65)+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.ellipse(p[0],p[1],r,r*.6,0,0,7);g.fill();}}
   for(const q of GLOW){const r=Math.min(q[2]*3,H*.09);const gr=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);gr.addColorStop(0,'rgba(0,0,0,'+(.5*Math.min(1,q[4]))+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(q[0]-r,q[1]-r,r*2,r*2);}
   g.globalCompositeOperation='source-over';
@@ -2645,7 +2645,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.86';const VERSION_JUEGO='20261227140155';
+const VERSION_NUM='1.87';const VERSION_JUEGO='20261227140405';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
