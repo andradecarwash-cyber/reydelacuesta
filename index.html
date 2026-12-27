@@ -142,6 +142,11 @@ button:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
 .tab{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border:0;border-radius:11px;background:transparent;font:800 italic 19px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.75)}
 .tab svg{width:16px;height:16px}
 .tab[aria-selected=true]{background:var(--sol);color:#1a1300}
+.tab svg{width:18px;height:18px;flex:none}
+.tab{white-space:nowrap}
+@media (max-width:760px){.tab{padding:0 10px;font-size:16.5px;letter-spacing:.5px;gap:4px}.tab svg{width:15px;height:15px}}
+.tab.tReto[aria-selected=true]{background:#8a5be0;color:#fff}
+#pNiveles[data-reto="1"] .nocheBtn{display:none}
 .nivDir{font:600 15px Barlow,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.8);opacity:.95}
 .carrusel{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:12px 2px 14px;margin:0 -12px;padding-left:12px;padding-right:12px;touch-action:pan-x;scrollbar-width:none;flex:none}
 .carrusel::-webkit-scrollbar{display:none}
@@ -477,10 +482,11 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
       <div class="tabs" role="tablist">
         <button class="tab" id="tBaja" role="tab" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5l7 10 7-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Bajada</button>
         <button class="tab" id="tSube" role="tab" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15l7-10 7 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Subida</button>
+        <button class="tab tReto" id="tReto" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Reto de la semana</button>
+        <button class="tab" id="mPaseo" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2.2" fill="currentColor"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 1 2 4M11 8l-3 2-1 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Paseo libre</button>
       </div>
       <button class="chip nocheBtn" id="mNoche" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z"/></svg><span>Día</span></button>
       <button class="chip nocheBtn" id="mLluvia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 15a5 5 0 1 1 1.1-9.9A6 6 0 0 1 19.5 8 3.5 3.5 0 0 1 18 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Seco</span></button>
-      <button class="chip nocheBtn" id="mPaseo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2.2" fill="currentColor"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 1 2 4M11 8l-3 2-1 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paseo libre</span></button>
       <div class="nivDir" id="nivDir">Bajando a Chapeltique</div>
     </div>
     <div class="carrusel" id="tramos"></div>
@@ -1230,7 +1236,7 @@ function llegar(){if(modo==='paseo'){finPaseo();return;}estado='fin';finT=0;marc
   $('rRec').textContent=fmt(getRec(vehId));$('rRecTxt').textContent='Récord en '+VEH[vehId].nombre.toLowerCase();
   $('nuevo').textContent=nuevo?(rec==null?'Primer tiempo guardado':'¡Nuevo récord! Le bajó '+(rec-total).toFixed(1)+' s'):'Le faltaron '+(total-rec).toFixed(1)+' s para su récord';
   const esR=retoEs(),RR=retoHoy();let rp=0;if(esR){const mi=getRetoMi(RR.id);if(mi==null)rp=60;if(mi==null||total<mi){lsS('rutaCB.reto.'+RR.id,String(total));lsS('rutaCB.retoVeh.'+RR.id,vehId);}}
-  const mk=medalla(tramo.n,total),mp=getMed(tramo.n),mb=mk>mp?MED_M[mk]-MED_M[mp]:0;if(mk>mp)setMed(tramo.n,mk);
+  const mk=medalla(tramo.n,total),mp=(()=>{let k=medObj()[tramo.n]|0;for(const v of VEHS){if(v===vehId)continue;const r=getRec(v,tramo.n);if(r!=null)k=Math.max(k,medalla(tramo.n,r));}if(rec!=null)k=Math.max(k,medalla(tramo.n,rec));return k;})(),mb=mk>mp?MED_M[mk]-MED_M[mp]:0;if(mk>mp)setMed(tramo.n,mk);
   if(MED_T[tramo.n]){const m=MED_T[tramo.n],ln=document.createElement('span');ln.className='finMed m'+mk;ln.innerHTML=medSvg(mk)+(mk?'Medalla de '+MED_N[mk]+(mk>mp?' ¡nueva!':''):'Sin medalla')+(mk<3?' · '+cap(MED_N[mk+1])+' en '+mmss(m[2-mk]):'');$('nuevo').appendChild(ln);}
   if(esR){const ln=document.createElement('span');ln.className='finMed reto';ln.textContent='Reto de la semana: '+(getRetoMi(RR.id)===total?'tiempo guardado':'su mejor es '+fmt(getRetoMi(RR.id)));$('nuevo').appendChild(ln);}
   {const base=Math.round(tramo.L/100),limpio=nCho===0&&nSal===0?25:0,rc=nuevo?30:0,ll=lluTuvo?15:0,extra=me.monRun||0,g=ganarMonedas(base+limpio+rc+ll+extra+mb+rp);$('finMon').innerHTML=COIN_SVG+'<b>+'+g+' monedas</b>'+detMon([['Ruta de '+(tramo.L/1000).toFixed(1)+' km',base],['Sin choques ni salidas',limpio],['Récord nuevo',rc],['Manejó con lluvia',ll],[mk?'Medalla de '+MED_N[mk]:'Medalla',mb],['Reto de la semana',rp]]);$('finMon').classList.remove('oculto');}
@@ -1245,7 +1251,7 @@ const MED_T={1:[140,175,230],2:[165,205,265],3:[130,160,210],4:[95,120,160],5:[5
 const MED_N=['','bronce','plata','oro'],MED_C=['#77736a','#cd7f32','#d4d8de','#ffd84a'],MED_M=[0,20,40,80];
 function medalla(n,t){const m=MED_T[n];if(!m)return 0;return t<=m[0]?3:t<=m[1]?2:t<=m[2]?1:0;}
 function medObj(){try{return JSON.parse(lsG('rutaCB.med')||'{}')||{}}catch(e){return{}}}
-function getMed(n){return medObj()[n]|0;}
+function getMed(n){let k=medObj()[n]|0;try{for(const v of VEHS){const r=getRec(v,n);if(r!=null)k=Math.max(k,medalla(n,r));}}catch(e){}return k;}
 function setMed(n,v){const o=medObj();o[n]=v;lsS('rutaCB.med',JSON.stringify(o));}
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);
@@ -2679,7 +2685,7 @@ function comprarRuta(t,b){const p=precioRuta(t),m=tv(vehId);const ch=b.querySele
   rutaArm=null;m.mon-=p;guardarTaller();const a=rutasComp();a.push(t.n);lsS('rutaCB.rutasComp',JSON.stringify(a));try{sLata();}catch(e){}cargarTramo(t);demoS=SPAWN;camInit=true;pintarMenu();}
 function etiqueta(t){if(t.pueblo)return'<small>Ruta</small>Centro';if(t.completa)return'<small>Ruta</small>Completa';return(t.dir==='baja'?'<small>Ruta</small>'+t.n:'<small>Ruta · subida</small>'+(t.n-1));}
 function sigTramo(t){return t.pueblo||t.n>=10?null:TRAMOS[t.n];}
-function pintarTramos(){const box=$('tramos');box.innerHTML='';let sel=null;{const rb=tarjetaReto(box);if(rb&&retoOn&&tramo&&tramo.n===retoHoy().n)sel=rb;}
+function pintarTramos(){const box=$('tramos');box.innerHTML='';let sel=null;if(dirMenu==='reto'){const rb=tarjetaReto(box);if(rb)rb.setAttribute('aria-pressed','true');return;}
   for(const t of TRAMOS.filter(t=>!t.pueblo)){if(t.dir!==dirMenu)continue;const ab=abierta(t),b=document.createElement('button');b.className='tcard'+(t.completa?' full':'')+(ab?'':' bloq');b.setAttribute('aria-pressed',t===tramo&&!retoOn);
     const r=getRec(vehId,t.n),req=TRAMOS[(REQ[t.n]||1)-1];
     b.innerHTML=mapaTramo(t)+'<span class="num">'+etiqueta(t)+'</span>'+(ab?'':'<span class="candado">'+CANDADO+'</span>')+'<span class="cuerpo"><span class="nom">'+t.nom+'</span><span class="ruta2">'+t.de+' → '+t.a+'</span><span class="chips"><em>'+(t.L/1000).toFixed(1)+' km</em>'+(ab?'<em class="'+(r!=null?'oro':'')+'">'+TROFEO+(r!=null?fmt(r):'Sin récord')+'</em>'+chipMed(t):'<em class="falta">Termine la '+req.lbl+' o abra con '+precioRuta(t)+' monedas</em>')+'</span></span>';
@@ -2694,11 +2700,11 @@ function pintarGaraje(){const v=VDAT[vehId];$('garNom').textContent=v.nom;$('gar
      const d=document.createElement?document.createElement('span'):null;if(d){d.className='compraInfo';d.textContent=!tiene(c[1])?'Primero compre '+ARTV[c[1]]+'.':'Se paga con las monedas '+DEL[c[1]]+' (tiene '+pg.mon+')'+(ok?'.':'; le faltan '+(c[0]-pg.mon)+'.');$('garDesc').appendChild(d);}}
    else if(j.classList.contains('comprar')){j.classList.remove('comprar','falta');j.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>¡A correr!';}}}
 const PASOS={inicio:'',niveles:'Escoja la ruta',garaje:'Garaje'};
-function setVista(v){if(v!=='garaje')paseoSel=false;menuVista=v;$('menu').dataset.v=v;$('mPaso').textContent=PASOS[v];camInit=true;c3.init=true;c3.zs=null;if(v==='niveles'){dirMenu=tramo.dir;}if(v==='garaje'){orbA=.9;orbT=0;}pintarMenu();}
+function setVista(v){if(v!=='garaje')paseoSel=false;menuVista=v;$('menu').dataset.v=v;$('mPaso').textContent=PASOS[v];camInit=true;c3.init=true;c3.zs=null;if(v==='niveles'){dirMenu=retoOn?'reto':tramo.dir;}if(v==='garaje'){orbA=.9;orbT=0;}pintarMenu();}
 function pintarMenu(){for(const v of VEHS){const b=$('v'+VIDS[v]);if(b){b.setAttribute('aria-pressed',vehId===v);b.classList.toggle('bloq',!tiene(v));}}pintarSeg('v',vehId);
   {const tx=nocheP==='azar'?'Azar':nocheP==='noche'?'Noche':'Día';$('mNoche').setAttribute('aria-pressed',nocheP!=='dia');$('mNoche').querySelector('span').textContent='Día/Noche: '+(nocheP==='azar'?'al azar':tx.toLowerCase());opt('nocheOpt',nocheP==='azar'?'Día o noche al azar':tx,nocheP!=='dia');}if($('mLluvia')){$('mLluvia').setAttribute('aria-pressed',climaPref!=='seco');$('mLluvia').querySelector('span').textContent='Lluvia: '+(climaPref==='lluvia'?'sí':climaPref==='azar'?'al azar':'no');}if($('climaOpt'))opt('climaOpt',climaTxt(),climaPref!=='seco');if($('calOpt')&&$('calOpt').querySelector)opt('calOpt',AHORRO?'Ahorro de batería':ALTA?'Alta':'Baja',ALTA);
-  $('tBaja').setAttribute('aria-selected',dirMenu==='baja');$('tSube').setAttribute('aria-selected',dirMenu==='sube');
-  $('nivDir').textContent=dirMenu==='baja'?'Bajando de Ciudad Barrios a Chapeltique':'Subiendo de Chapeltique a Ciudad Barrios';
+  $('tBaja').setAttribute('aria-selected',dirMenu==='baja');$('tSube').setAttribute('aria-selected',dirMenu==='sube');$('tReto').setAttribute('aria-selected',dirMenu==='reto');$('pNiveles').dataset.reto=dirMenu==='reto'?'1':'0';
+  $('nivDir').textContent=dirMenu==='reto'?'Una ruta con condición especial. Cambia cada lunes y tiene su propia tabla.':dirMenu==='baja'?'Bajando de Ciudad Barrios a Chapeltique':'Subiendo de Chapeltique a Ciudad Barrios';
   $('titulo').textContent=(tramo.completa?'':tramo.lbl+': ')+tramo.nom;
   $('desc').textContent=tramo.de+' → '+tramo.a+' · '+(tramo.L/1000).toFixed(1)+' km';
   opt('sonido',siNo(sonido),sonido);opt('modoDir',dirModo==='deslizar'?'Deslizando el dedo':dirModo==='inclinar'?'Inclinando el teléfono':'Con botones');{const n=$('modoDirNota');if(n){n.classList.toggle('oculto',dirModo!=='inclinar');n.textContent=TILT.perm==='no'&&!TILT.ok?'El teléfono no dio permiso de movimiento. En iPhone: cierre Safari por completo (o la app instalada), vuelva a abrir el juego, elija otra vez Inclinando el teléfono y toque Permitir.':'Sostenga el teléfono acostado como un timón y gírelo a los lados. Al empezar cada carrera, la posición en que lo tenga cuenta como derecho.';}}opt('gasAuto',siNo(gasAuto),gasAuto);opt('autoCompleta',siNo(autoCompleta),autoCompleta);pintarCompleta();
@@ -2708,14 +2714,15 @@ function cerrarAjustes(){$('ajustes').classList.add('oculto');}
 
 $('mNoche').onclick=$('nocheOpt').onclick=()=>{nocheP=nocheP==='dia'?'noche':nocheP==='noche'?'azar':'dia';noche=nocheP==='noche';guardarPrefs();pintarMenu();};if($('mLluvia'))$('mLluvia').onclick=$('climaOpt').onclick=()=>{climaPref=climaPref==='seco'?'lluvia':climaPref==='lluvia'?'azar':'seco';lluK=climaPref==='lluvia'?1:0;lluvia=lluK>.02;GOTAS.length=0;guardarPrefs();pintarMenu();};if($('calOpt'))$('calOpt').onclick=()=>{if(ALTA){ALTA=false;AHORRO=false;}else if(!AHORRO){AHORRO=true;}else{AHORRO=false;ALTA=true;}guardarPrefs();resize();pintarMenu();};
 
-$('tBaja').onclick=()=>{dirMenu='baja';if(tramo.dir!=='baja'){cargarTramo(TRAMOS[0]);demoS=SPAWN;camInit=true;}pintarMenu();};
-$('tSube').onclick=()=>{dirMenu='sube';if(tramo.dir!=='sube'&&abierta(TRAMOS[5])){cargarTramo(TRAMOS[5]);demoS=SPAWN;camInit=true;}pintarMenu();};
+$('tReto').onclick=()=>{const R=retoHoy(),t=TRAMOS.find(x=>x.n===R.n);dirMenu='reto';retoOn=true;if(t&&t!==tramo){cargarTramo(t);demoS=SPAWN;camInit=true;}retoOn=true;pintarMenu();};
+$('tBaja').onclick=()=>{dirMenu='baja';retoOn=false;if(tramo.dir!=='baja'){cargarTramo(TRAMOS[0]);demoS=SPAWN;camInit=true;}pintarMenu();};
+$('tSube').onclick=()=>{dirMenu='sube';retoOn=false;if(tramo.dir!=='sube'&&abierta(TRAMOS[5])){cargarTramo(TRAMOS[5]);demoS=SPAWN;camInit=true;}pintarMenu();};
 $('mJugar').onclick=()=>{audioStart();musicaMenu();if(autoCompleta&&esTactil)abrirCompleta().then(ok=>{if(!ok||!enCompleta())avisoCompleta();});setVista('niveles');};
 $('mGarajeIni').onclick=()=>setVista('garaje');
 $('mIrGaraje').onclick=()=>{const era=paseoSel;paseoSel=false;if(era){cargarTramo(tramo);demoS=SPAWN;}setVista('garaje');};
-if($('mPaseo'))$('mPaseo').onclick=()=>{const t=TRAMOS.find(x=>x.completa&&x.dir===dirMenu);paseoSel=true;if(t){cargarTramo(t);demoS=SPAWN;}setVista('garaje');$('mPaso').textContent='Paseo libre';};
+if($('mPaseo'))$('mPaseo').onclick=()=>{retoOn=false;const t=TRAMOS.find(x=>x.completa&&x.dir===(dirMenu==='sube'?'sube':'baja'));paseoSel=true;if(t){cargarTramo(t);demoS=SPAWN;}setVista('garaje');$('mPaso').textContent='Paseo libre';};
 $('mAtras').onclick=()=>setVista(menuVista==='garaje'?'niveles':'inicio');
-$('bTaller').onclick=()=>{pintarTaller();$('taller').classList.remove('oculto');};$('taCerrar').onclick=()=>{$('taller').classList.add('oculto');pintarMenu();if(estado==='tienda'){VEF=vehEf(vehId);pintarTienda();$('tienda').classList.remove('oculto');}};if($('tiSalir'))$('tiSalir').onclick=cerrarTienda;(document.querySelectorAll?[...document.querySelectorAll('#enEst button')]:[]).forEach((b,k)=>b.onclick=()=>{encEst=k+1;pintarEstrellas();});$('enEnviar').onclick=enviarVoto;$('enNo').onclick=()=>{lsS('rutaCB.votoNo',(+(lsG('rutaCB.votoNo')||0))+1);$('encuesta').classList.add('oculto');};if($('calificar'))$('calificar').onclick=()=>{$('ajustes').classList.add('oculto');abrirEncuesta();};$('lvSalir').onclick=cerrarLavado;$('lvListo').onclick=cerrarLavado;{const tz=$('lvToque');let ab=false;const mv=e=>{if(!LV)return;LV.px=e.clientX;LV.py=e.clientY;lvFrotar(e.clientX,e.clientY);};tz.addEventListener('pointerdown',e=>{e.preventDefault();ab=true;try{tz.setPointerCapture(e.pointerId)}catch(_){}if(LV){LV.lx=e.clientX;LV.ly=e.clientY;LV.espera=false;}mv(e);});tz.addEventListener('pointermove',e=>{if(ab)mv(e);});const up=()=>{ab=false;if(LV){LV.px=-1;LV.lx=null;LV.espera=false;}};tz.addEventListener('pointerup',up);tz.addEventListener('pointercancel',up);}try{if($('taller').parentNode!==document.body&&document.body&&document.body.appendChild)document.body.appendChild($('taller'));}catch(e){}$('mAjustes').onclick=abrirAjustes;$('mTabla').onclick=abrirTabla;$('tbCerrar').onclick=()=>$('tablaCapa').classList.add('oculto');
+$('bTaller').onclick=()=>{pintarTaller();$('taller').classList.remove('oculto');};$('taCerrar').onclick=()=>{$('taller').classList.add('oculto');pintarMenu();if(estado==='tienda'){VEF=vehEf(vehId);pintarTienda();$('tienda').classList.remove('oculto');}};if($('tiSalir'))$('tiSalir').onclick=cerrarTienda;(document.querySelectorAll?[...document.querySelectorAll('#enEst button')]:[]).forEach((b,k)=>b.onclick=()=>{encEst=k+1;pintarEstrellas();});$('enEnviar').onclick=enviarVoto;$('enNo').onclick=()=>{lsS('rutaCB.votoNo',(+(lsG('rutaCB.votoNo')||0))+1);$('encuesta').classList.add('oculto');};if($('calificar'))$('calificar').onclick=()=>{$('ajustes').classList.add('oculto');abrirEncuesta();};$('lvSalir').onclick=cerrarLavado;$('lvListo').onclick=cerrarLavado;{const tz=$('lvToque');let ab=false;const mv=e=>{if(!LV)return;LV.px=e.clientX;LV.py=e.clientY;lvFrotar(e.clientX,e.clientY);};tz.addEventListener('pointerdown',e=>{e.preventDefault();ab=true;try{tz.setPointerCapture(e.pointerId)}catch(_){}if(LV){LV.lx=e.clientX;LV.ly=e.clientY;LV.espera=false;}mv(e);});tz.addEventListener('pointermove',e=>{if(ab)mv(e);});const up=()=>{ab=false;if(LV){LV.px=-1;LV.lx=null;LV.espera=false;}};tz.addEventListener('pointerup',up);tz.addEventListener('pointercancel',up);}try{if($('taller').parentNode!==document.body&&document.body&&document.body.appendChild)document.body.appendChild($('taller'));}catch(e){}$('mAjustes').onclick=abrirAjustes;$('mTabla').onclick=()=>{if(dirMenu==='reto')abrirTablaReto();else abrirTabla();};$('tbCerrar').onclick=()=>$('tablaCapa').classList.add('oculto');
 $('mPiloto').onclick=()=>pedirNombre();$('nmGuardar').onclick=guardarNombre;$('nmCerrar').onclick=()=>{$('nomCapa').classList.add('oculto');alGuardarNombre=null;};$('nmInput').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')guardarNombre();});
 for(const id of['tablaCapa','nomCapa','salaCapa'])$(id).onclick=e=>{if(e.target.id===id){if(id==='nomCapa'&&nomOblig)return;$(id).classList.add('oculto');if(id==='nomCapa')alGuardarNombre=null;}};
 $('ajCerrar').onclick=cerrarAjustes;$('ajustes').onclick=e=>{if(e.target.id==='ajustes')cerrarAjustes();};
@@ -2733,7 +2740,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.96';const VERSION_JUEGO='20261227175353';
+const VERSION_NUM='1.97';const VERSION_JUEGO='20261227175953';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
