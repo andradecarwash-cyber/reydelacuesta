@@ -105,10 +105,10 @@ function fechaTxt(d){const x=new Date();const f=k=>{const y=new Date(x);y.setDat
 function dias(n){const L=[],x=new Date();for(let k=0;k<n;k++){const y=new Date(x);y.setDate(x.getDate()-k);L.push(y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0'));}return L;}
 function hace(ms){const s=Math.max(0,Math.round(ms/1000));if(s<60)return'hace '+s+' s';const m=Math.round(s/60);if(m<60)return'hace '+m+' min';return'hace '+Math.round(m/60)+' h';}
 function donde(o){const n=NIV[(o.nivel||0)-1];return o.modo==='menu'||!n?'En el menú':(o.modo==='vivo'?'En vivo · ':'')+n;}
-function pintarOnline(){const now=Date.now();const act=ONL.filter(o=>now-o.ms<150000),dia=ONL.filter(o=>now-o.ms<864e5);
+function pintarOnline(){const now=Date.now();const conN=ONL.filter(o=>(o.nombre||'').trim()),sinN=ONL.filter(o=>!(o.nombre||'').trim()&&now-o.ms<864e5).length;const act=conN.filter(o=>now-o.ms<150000),dia=conN.filter(o=>now-o.ms<864e5);
   $('nAhora').firstChild.nodeValue=String(act.length);$('nAhora').querySelector('span').textContent=act.length===1?'piloto':'pilotos';
   $('ahora').innerHTML=act.length?act.map(o=>'<li><span class="dot"></span><b>'+esc(o.nombre||'Sin nombre')+'</b><i>'+esc(VNOM[o.veh]||'')+' · '+esc(donde(o))+'</i></li>').join(''):'<p class="vacio">Nadie está jugando en este momento.</p>';
-  $('hoy').innerHTML=dia.length?dia.map(o=>'<li><b>'+esc(o.nombre||'Sin nombre')+'</b><i>'+hace(now-o.ms)+'</i></li>').join(''):'<p class="vacio">Nadie en las últimas 24 horas.</p>';}
+  $('hoy').innerHTML=dia.length?dia.map(o=>'<li><b>'+esc(o.nombre||'Sin nombre')+'</b><i>'+hace(now-o.ms)+'</i></li>').join(''):'<p class="vacio">Nadie en las últimas 24 horas.</p>';if(sinN)$('hoy').innerHTML+='<p class="vacio">'+(sinN===1?'1 persona abrió':sinN+' personas abrieron')+' el juego sin poner nombre (versión vieja o no llegaron a jugar).</p>';}
 function escucharOnline(){if(unOnline)unOnline();unOnline=db.collection('ruta_online').orderBy('t','desc').limit(100).onSnapshot(q=>{ver('datos');ONL=[];q.forEach(d=>{const o=d.data();if(o.t&&o.t.toMillis)ONL.push(Object.assign(o,{ms:o.t.toMillis()}));});pintarOnline();},e=>{if(e&&e.code==='permission-denied')ver('config');else{ver('datos');$('ahora').innerHTML='<p class="vacio err">No se pudo leer. Revise su internet.</p>';}});}
 const INICIO='2026-12-24';
 function leerDias(){const L=dias(14).filter(d=>d>=INICIO);let T=[0,0,0];

@@ -2179,7 +2179,7 @@ let alGuardarNombre=null;
 let nomOblig=false;
 function pedirNombre(cb,oblig){alGuardarNombre=cb||null;nomOblig=!!oblig;$('nmCerrar').classList.toggle('oculto',nomOblig);$('nmTit').textContent=nomOblig?'Antes de correr, ponga su nombre':'Su nombre de piloto';$('nmGuardar').textContent=nomOblig?'Guardar y correr':'Guardar';$('nmInput').value=jugNombre;$('nomCapa').classList.remove('oculto');setTimeout(()=>{try{$('nmInput').focus()}catch(e){}},50);}
 function guardarNombre(){const v=$('nmInput').value.replace(/\s+/g,' ').trim().slice(0,20);if(!v){$('nmInput').focus();return;}
-  jugNombre=v;lsS('rutaCB.nombre',v);nomOblig=false;$('nomCapa').classList.add('oculto');pintarPiloto();
+  jugNombre=v;lsS('rutaCB.nombre',v);nomOblig=false;try{presencia();}catch(e){}$('nomCapa').classList.add('oculto');pintarPiloto();
   for(const t of TRAMOS)for(const vv of VEHS)if(getRec(vv,t.n)!=null){const p=pendientes(),c=t.n+'-'+vv;if(!p.includes(c)){p.push(c);lsS('rutaCB.pend2',JSON.stringify(p));}}
   subirPendientes();const cb=alGuardarNombre;alGuardarNombre=null;if(cb)cb();}
 function pintarFinTabla(subio){const box=$('finTabla'),n=tramo.n,v=vehId;
@@ -2354,7 +2354,7 @@ function hoyTxt(){const d=new Date();return d.getFullYear()+'-'+String(d.getMont
 function contar(campo){if(!TABLA.fs||!esSitio)return;try{TABLA.fs.collection('ruta_stats').doc(hoyTxt()).set({[campo]:firebase.firestore.FieldValue.increment(1)},{merge:true}).catch(()=>{});}catch(e){}}
 function marcarTelefono(){if(!TABLA.fs||!esSitio)return;const d=hoyTxt();if(lsG('rutaCB.dia')===d)return;lsS('rutaCB.dia',d);TABLA.fs.collection('ruta_stats').doc(d).collection('disp').doc(jugId).set({v:1}).catch(()=>{});}
 let presT=0;
-function presencia(){if(!TABLA.fs||!esSitio||document.hidden||navigator.onLine===false)return;presT=Date.now();try{
+function presencia(){if(!TABLA.fs||!esSitio||document.hidden||navigator.onLine===false||!jugNombre)return;presT=Date.now();try{
   TABLA.fs.collection('ruta_online').doc(jugId).set({nombre:jugNombre||'',veh:vehId,nivel:estado==='menu'?0:tramo.n,modo:VIVO.corre?'vivo':estado==='menu'?'menu':'solo',t:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});}catch(e){}}
 function visitaInicio(){contar('aperturas');marcarTelefono();presencia();}
 setInterval(()=>{if(Date.now()-presT>55000)presencia();},10000);
@@ -2422,7 +2422,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='1.73';const VERSION_JUEGO='20261226233205';
+const VERSION_NUM='1.74';const VERSION_JUEGO='20261227005535';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
