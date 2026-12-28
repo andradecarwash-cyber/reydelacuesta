@@ -52,6 +52,15 @@ input,select,textarea{font-size:16px !important}button{touch-action:pan-x pan-y}
 #agarre{width:110px;height:7px;border-radius:4px;background:rgba(0,0,0,.45);margin:5px auto 0;overflow:hidden}
 #agarre i{display:block;height:100%;width:0;background:#7bd389;border-radius:4px}
 #agarreTxt{font:600 13px Barlow,sans-serif;opacity:.85}
+#velo.vgOn #kmh,#velo.vgOn #agarre{display:none}
+#veloG svg{display:block;margin:0 auto}
+.velMej .velPrev{grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:62px;margin-bottom:4px}
+.velMej .velPrev svg{height:58px;width:auto}
+.velBase{font:800 34px/1 'Barlow Condensed',sans-serif}
+.mejora.velMej{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.velMej .velPrev{height:62px}
+.velMej button{min-height:40px;width:100%;margin-top:4px}
+.velMej b.velBase{text-transform:none;font-style:italic;font-size:36px}.velBase small{font-size:13px;margin-left:2px}
 #pend{font:700 13px Barlow,sans-serif;color:#ffd27a}
 #flash{position:fixed;left:50%;top:calc(112px + env(safe-area-inset-top));transform:translateX(-50%);font:800 clamp(17px,3.2vw,26px)/1.15 "Barlow Condensed",sans-serif;text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .25s;white-space:pre-line;width:max-content;max-width:min(56vw,520px);background:rgba(0,0,0,.42);border-radius:12px;padding:4px 14px}
 #flash.grande{font-size:clamp(28px,6vw,50px);background:none;top:30%}
@@ -401,7 +410,7 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
   <button id="camHud" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13.3" r="3.4" fill="none" stroke="#fff" stroke-width="1.9"/></svg><span class="camT"><small>CÁMARA</small><b id="camModoTxt">ATRÁS</b></span></button>
   <button id="radioHud" aria-label="Radio: otra canción"><svg viewBox="0 0 26 22" aria-hidden="true"><rect x="1" y="6" width="24" height="15" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 6 19 1" stroke="#fff" stroke-width="2"/><circle cx="8" cy="13.5" r="3.5" fill="#fff"/><path d="M15 11h6M15 14h6M15 17h6" stroke="#fff" stroke-width="1.6"/></svg></button>
   <button id="pausa" aria-label="Pausa">II</button>
-  <div id="velo"><div id="kmh">0<span>km/h</span></div><div id="agarre"><i></i></div><div id="agarreTxt">Agarre</div><div id="pend"></div></div>
+  <div id="velo"><div id="veloG"></div><div id="kmh">0<span>km/h</span></div><div id="agarre"><i></i></div><div id="agarreTxt">Agarre</div><div id="pend"></div></div>
 </div>
 <div id="flash"></div>
 <button id="nuevaVer" class="oculto">Hay una versión nueva del juego · <b>Toque para actualizar</b></button>
@@ -562,6 +571,9 @@ html,body{background:#173d22;width:100%;height:100%;height:100dvh;margin:0;paddi
       <div class="mejoras" id="mejoras"></div>
       <h3>Pintura</h3>
       <div class="pintura" id="pintura"></div>
+      <h3>Velocímetro</h3>
+      <p class="taNota">Se compra una vez y sirve para todos los vehículos. Se paga con las monedas del vehículo que tiene escogido.</p>
+      <div class="mejoras" id="velosTa"></div>
     </div>
   </div>
   <div id="ajustes" class="oculto" role="dialog" aria-modal="true" aria-labelledby="ajTit">
@@ -1390,6 +1402,33 @@ function cerrarCortos(){$('cortosCapa').classList.add('oculto');for(const v of d
 function compartirCorto(i){const c=REC.clips[i];if(!c)return;const t=tramo,txt=c.lbl+' en '+t.lbl+' ('+t.nom+') de Rey de la Cuesta. ¿Me gana? '+urlJuego();const f=new File([c.blob],'rey-de-la-cuesta-'+(i+1)+'.'+c.ext,{type:c.blob.type});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Rey de la Cuesta',text:txt}).catch(()=>{});return;}
   const a=document.createElement('a');a.href=c.url;a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),2000);try{navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{});}catch(e){}}
+/* ---------- Velocímetros comprables ---------- */
+const VELOS=[['base','Normal','El de siempre: número grande y barra de agarre.',0],['aguja','Reloj con aguja','Medio reloj de 0 a 200 km/h con aguja y zona roja.',350],['rally','Digital de rally','Luces de cambio, velocidad grande y la marcha.',500]];
+function velosComp(){try{const a=JSON.parse(lsG('rutaCB.velosComp')||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+function veloSel(){const v=lsG('rutaCB.velo')||'base';return v==='base'||velosComp().includes(v)?v:'base';}
+const SVGNS='http://www.w3.org/2000/svg';
+function veloEstatico(k){
+  if(k==='aguja'){const W=170,H=104,cx=85,cy=88,R=72,ang=f=>Math.PI*(1-f),P=(f,r)=>[cx+Math.cos(ang(f))*r,cy-Math.sin(ang(f))*r];let s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true"><path d="M'+(cx-R-8)+' '+cy+' A'+(R+8)+' '+(R+8)+' 0 0 1 '+(cx+R+8)+' '+cy+'Z" fill="rgba(0,0,0,.45)"/>';
+    {const a=P(.8,R),b=P(1,R);s+='<path d="M'+a[0]+' '+a[1]+' A'+R+' '+R+' 0 0 1 '+b[0]+' '+b[1]+'" fill="none" stroke="#e74c3c" stroke-width="6"/>';}
+    for(let k2=0;k2<=200;k2+=10){const f=k2/200,a=P(f,R),c=P(f,R-(k2%40?6:11));s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="#fff" stroke-width="'+(k2%40?1.5:2.6)+'"/>';if(k2%40===0){const t=P(f,R-22);s+='<text x="'+t[0]+'" y="'+(t[1]+4)+'" font-size="11" font-weight="700" fill="#fff" text-anchor="middle" font-family="Barlow,sans-serif">'+k2+'</text>';}}
+    s+='<line id="vgAg" x1="0" y1="0" x2="0" y2="0" stroke="#ffd84a" stroke-width="3.5" stroke-linecap="round"/><text id="vgN" x="'+cx+'" y="'+(cy-6)+'" font-size="30" font-weight="800" font-style="italic" fill="#fff" text-anchor="middle" font-family="\'Barlow Condensed\',sans-serif">0</text><text x="'+cx+'" y="'+(cy+9)+'" font-size="10" font-weight="700" fill="#cfd9c8" text-anchor="middle" font-family="Barlow,sans-serif">km/h</text></svg>';return s;}
+  if(k==='rally'){const W=180,H=80;let s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true"><rect x="1" y="1" width="'+(W-2)+'" height="'+(H-2)+'" rx="12" fill="rgba(8,12,10,.62)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>';
+    for(let i=0;i<12;i++)s+='<rect class="vgL" x="'+(12+i*13.2)+'" y="8" width="10.5" height="8" rx="2" fill="rgba(255,255,255,.12)"/>';
+    s+='<text id="vgN" x="12" y="66" font-size="46" font-weight="800" font-style="italic" fill="#fff" font-family="\'Barlow Condensed\',sans-serif">0</text><text x="90" y="66" font-size="12" font-weight="700" fill="#cfd9c8" font-family="Barlow,sans-serif">km/h</text>';
+    s+='<rect x="128" y="23" width="42" height="48" rx="8" fill="#ffd84a"/><text x="149" y="36" font-size="9" font-weight="800" fill="#1a1400" text-anchor="middle" font-family="Barlow,sans-serif">MARCHA</text><text id="vgG" x="149" y="66" font-size="30" font-weight="800" font-style="italic" fill="#1a1400" text-anchor="middle" font-family="\'Barlow Condensed\',sans-serif">N</text></svg>';return s;}
+  return '';}
+const VG={k:null,sp:-1,g:'',led:-1};
+function veloAplicar(){const k=veloSel(),box=$('veloG');if(!box)return;VG.k=k;VG.sp=-1;VG.g='';VG.led=-1;box.innerHTML=veloEstatico(k);$('velo').classList.toggle('vgOn',k!=='base');}
+function marchaRpm(v){const mx=((VEF||VEH[vehId]).maxV||40)*1.08,f=Math.max(0,v)/mx;if(v<.4)return['N',.12];const L=[0,.16,.31,.46,.62,.8,1.2];let g=1;while(g<6&&f>L[g])g++;const r=(f-L[g-1])/(L[g]-L[g-1]);return[String(g),Math.min(1,.28+.7*r)];}
+function veloTick(sp){if(VG.k==null)veloAplicar();if(VG.k==='base')return;const v=me.vF||0;
+  if(sp!==VG.sp){VG.sp=sp;const n=$('vgN');if(n)n.textContent=String(sp);if(VG.k==='aguja'){const f=Math.min(sp,200)/200,a=Math.PI*(1-f),l=$('vgAg');if(l){l.setAttribute('x1',85+Math.cos(a)*42);l.setAttribute('y1',88-Math.sin(a)*42);l.setAttribute('x2',85+Math.cos(a)*68);l.setAttribute('y2',88-Math.sin(a)*68);}}}
+  if(VG.k==='rally'){const [g,r]=v<-.5?['R',.3]:marchaRpm(v),led=Math.round(r*12);if(g!==VG.g){VG.g=g;const e=$('vgG');if(e)e.textContent=g;}
+    if(led!==VG.led){VG.led=led;const L=document.querySelectorAll('#veloG .vgL');L.forEach((e,i)=>e.setAttribute('fill',i<led?(i>=10?'#ff3b3b':i>=7?'#ffd84a':'#3ee07a'):'rgba(255,255,255,.12)'));}}}
+function pintarVelos(){const box=$('velosTa');if(!box)return;const m=tv(vehId),comp=velosComp(),sel=veloSel();box.innerHTML='';
+  for(const[k,nom,desc,p]of VELOS){const tiene=k==='base'||comp.includes(k),d=document.createElement('div');d.className='mejora velMej';
+    d.innerHTML='<span class="velPrev">'+(k==='base'?'<b class="velBase">98<small>km/h</small></b>':veloEstatico(k).replace(/id="vg[A-Za-z]+"/g,''))+'</span><b>'+nom+'</b><small>'+desc+'</small><button>'+(sel===k?'Usando':tiene?'Usar':COIN_SVG+p)+'</button>';
+    const bt=d.querySelector('button');bt.disabled=sel===k||(!tiene&&m.mon<p);
+    bt.onclick=()=>{if(!tiene){if(m.mon<p)return;m.mon-=p;guardarTaller();const a=velosComp();if(!a.includes(k))a.push(k);lsS('rutaCB.velosComp',JSON.stringify(a));try{audioStart();sLata();}catch(e){}}lsS('rutaCB.velo',k);veloAplicar();pintarTaller();pintarGaraje();};box.appendChild(d);}}
 /* ---------- Física ---------- */
 function fisica(dt){
   const v=VEF||VEH[vehId];
@@ -2392,7 +2431,7 @@ function hud(){
   const t=tCarrera+castigo;
   $('tiempo').innerHTML=modo==='paseo'?(MIS&&MIS.on&&MIS.lim?fmt(Math.max(0,MIS.lim-MIS.t)):MIS&&MIS.on&&MIS.tipo==='carrera'?'Carrera':'Paseo'):fmt(t)+(ultimaPen>0?'<small>+'+penVal+' s</small>':'');
   {const b=$('pieBtn');if(b){const enL=!aPie&&modo==='paseo'&&enLocal(me.x,me.y,0);const ver=modo==='paseo'&&estado==='carrera'&&(aPie?!!(pieCerca||PIE.lugar):Math.abs(me.vF||0)<1.5);b.classList.toggle('oculto',!ver);const tx=aPie?(pieCerca==='yo'?'Subir':pieCerca?'Subir a '+(VNOM[pieCerca.id]||''):PIE.lugar==='gas'?'Entrar a la gasolinera':PIE.lugar==='local'?'Servicios del local':PIE.lugar==='pupuseria'?'Entrar a la pupusería':PIE.lugar==='tienda'?'Entrar a la tienda':PIE.lugar==='parque'?'Sentarse un rato':PIE.lugar==='casa'?(TALLER.casa?'Entrar a su casa':'Comprar la casa · '+P_CASA):''):enL?'Lavar aquí':'Bajarse';if(b.textContent!==tx)b.textContent=tx;}}
-  const sp=Math.max(0,Math.round((me.vF||0)*3.6));$('kmh').firstChild.nodeValue=String(sp);
+  const sp=Math.max(0,Math.round((me.vF||0)*3.6));$('kmh').firstChild.nodeValue=String(sp);veloTick(sp);
   const v=VEH[vehId],ratio=clamp(Math.abs(me.lat||0)/(v.grip),0,1.3);const bar=$('agarre').firstChild;bar.style.width=Math.min(100,ratio*77)+'%';
   bar.style.background=ratio>1?'#ff5a5a':ratio>.85?'#ffc233':'#7bd389';
   {const nb=$('nitroBar'),nv=clamp(me.nitro??1,0,1);if(nb){nb.style.width=(nv*100)+'%';$('nitroInd').classList.toggle('on',!!me.nitroOn);}
@@ -2514,7 +2553,7 @@ function pintarTaller(){const m=tv(vehId),mon=m.mon;$('taTit').textContent='Tall
   const pb=$('pintura');pb.innerHTML='';const actual=VEH[vehId].col;
   for(const c of PINT){const tiene=c===COL0[vehId]||m.cols.includes(c),b=document.createElement('button');b.style.background=c;if(c===actual)b.className='sel';
     b.setAttribute('aria-label',(tiene?'Pintar de este color':'Comprar este color por '+P_PINT+' monedas'));if(!tiene){b.innerHTML='<span>'+P_PINT+'</span>';if(mon<P_PINT)b.style.opacity=.45;}
-    b.onclick=()=>{if(!tiene){if(m.mon<P_PINT)return;m.mon-=P_PINT;m.cols.push(c);}m.col=c===COL0[vehId]?null:c;guardarTaller();aplicarPintura();pintarTaller();pintarGaraje();};pb.appendChild(b);}}
+    b.onclick=()=>{if(!tiene){if(m.mon<P_PINT)return;m.mon-=P_PINT;m.cols.push(c);}m.col=c===COL0[vehId]?null:c;guardarTaller();aplicarPintura();pintarTaller();pintarGaraje();};pb.appendChild(b);}pintarVelos();}
 aplicarPintura();
 let jugNombre=(lsG('rutaCB.nombre')||'').slice(0,20);
 let recId=lsG('rutaCB.rid');if(!recId||!/^R2[A-Za-z0-9]{14}$/.test(recId)){const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';recId='R2';for(let k=0;k<14;k++)recId+=A[Math.floor(Math.random()*A.length)];lsS('rutaCB.rid',recId);}
@@ -2819,7 +2858,7 @@ $('autoCompleta').onclick=()=>{autoCompleta=!autoCompleta;guardarPrefs();pintarM
 function pintarCompleta(){opt('completa',enCompleta()?'Salir':'Activar');}
 document.addEventListener('fullscreenchange',pintarCompleta);document.addEventListener('webkitfullscreenchange',pintarCompleta);
 let swReg=null;if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{swReg=r;}).catch(()=>{});}catch(e){}}
-const VERSION_NUM='2.1';const VERSION_JUEGO='20261228032244';
+const VERSION_NUM='2.2';const VERSION_JUEGO='20261228082549';
 function buscarVersion(){if(!/github\.io$/.test(location.hostname))return;try{if(swReg)swReg.update().catch(()=>{});}catch(e){}
   fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/VERSION_JUEGO='([^']+)'/.exec(t);if(m&&m[1]!==VERSION_JUEGO&&m[1]!=='__BUILD__')$('nuevaVer').classList.remove('oculto');}).catch(()=>{});}
 function textoVersion(v){const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(v||'');const vn=/^\d/.test(VERSION_NUM)?'v'+VERSION_NUM+' · ':'';if(!m)return vn+'Versión de prueba';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()];let h=d.getHours(),ap=h<12?'a. m.':'p. m.';h=h%12||12;return vn+d.getDate()+' '+mes+' '+d.getFullYear()+' · '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;}
